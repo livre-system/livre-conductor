@@ -182,7 +182,7 @@ const DRIVER_MARKER_COLORS = {
   out_of_service: '#e8003d',
 };
 
-const NATIVE_SHELL = !!window.AndroidGps;
+const NATIVE_SHELL = typeof window !== 'undefined' && !!window.AndroidGps;
 
 /* ══════════════════════════════════════════════════════════════
    MODO DEMO

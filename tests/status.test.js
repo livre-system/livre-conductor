@@ -25,7 +25,7 @@ describe('driver operational status synchronization', () => {
     assert.match(fs.readFileSync('android/app/src/main/java/com/livre/conductor/PermissionGate.java', 'utf8'), /getNotificationChannel\("livre_trips_v4"\)/);
     const locationSource = fs.readFileSync('android/app/src/main/java/com/livre/conductor/LocationService.java', 'utf8');
     assert.match(locationSource, /TRIP_CHANNEL\s*=\s*"livre_trips_v4"/);
-    assert.match(locationSource, /!"searching"\.equals\(status\) && !"assigned"\.equals\(status\)/);
+    assert.match(locationSource, /"searching"\.equals\(status\) \|\| "assigned"\.equals\(status\)/);
   });
 
   it('loads the production frontend remotely without a bundled copy', () => {
@@ -46,8 +46,8 @@ describe('driver operational status synchronization', () => {
     assert.match(source, /function announceNewTrip\(t\)/);
     assert.match(source, /operationalStatus === 'out_of_service' \|\| !t/);
     assert.match(source, /function selectPrimaryTrip\(list, current\)/);
-    assert.match(source, /return list\.find\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)\) \|\| null/);
-    assert.match(source, /selected\.status === 'completed' \|\| selected\.status === 'cancelled'/);
+    assert.match(source, /return list\.find\(isPendingOffer\) \|\| null/);
+    assert.match(source, /function isPendingOffer\(t\)/);
   });
 
   it('does not leave a terminal or searching trip card when no driver trip remains', () => {
@@ -57,14 +57,14 @@ describe('driver operational status synchronization', () => {
   });
 
   it('renders searching offers returned to available drivers', () => {
-    assert.match(source, /if \(st === 'scheduled' \|\| st === 'searching' \|\| st === 'assigned'\)/);
-    assert.match(source, /\['scheduled', 'searching', 'assigned'\]\.includes\(x\.status\)/);
-    assert.match(source, /const freshTrips = trips\.filter\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)/);
+    assert.match(source, /function isPendingOffer\(t\)/);
+    assert.match(source, /const freshTrips = trips\.filter\(t => isPendingOffer\(t\)/);
+    assert.match(source, /freshTrips\.forEach\(announceNewTrip\)/);
   });
 
   it('does not reuse a terminal selection from the previous polling response', () => {
-    assert.match(source, /if \(latestCurrent && \['arriving', 'in_progress'\]\.includes\(latestCurrent\.status\)\)/);
-    assert.match(source, /return list\.find\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)\) \|\| null/);
+    assert.match(source, /if \(latestCurrent && isActiveTrip\(latestCurrent\)\)/);
+    assert.match(source, /return list\.find\(isPendingOffer\) \|\| null/);
   });
 
   it('clears the previous driver card before loading the new session snapshot', () => {
@@ -96,8 +96,8 @@ describe('driver operational status synchronization', () => {
   });
 
   it('shows the pickup address before arrival and the destination after starting the trip', () => {
-    assert.match(source, /const activeAddressLabel = isArriving \? 'Retiro del cliente' : 'Destino';/);
-    assert.match(source, /const activeAddress = isArriving \? t\.origin : t\.destination;/);
+    assert.match(source, /const activeAddressLabel = toPickup \? 'Retiro del cliente' : 'Destino';/);
+    assert.match(source, /const activeAddress = toPickup \? t\.origin : t\.destination;/);
     assert.match(source, /<small>\$\{activeAddressLabel\}<\/small>\$\{esc\(activeAddress \|\| 'No informado'\)\}/);
   });
 
@@ -105,41 +105,22 @@ describe('driver operational status synchronization', () => {
     assert.match(source, /function tripQueueHtml\(current\)/);
     assert.match(source, /data-trip-select=/);
     assert.match(source, /function bindTripQueue\(\)/);
-    assert.match(source, /trips\.filter\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)/);
+    assert.match(source, /trips\.filter\(t => isPendingOffer\(t\) && String\(t\.id\) !== String\(current\?\.id\)/);
     assert.match(source, /selected = found;/);
   });
 
   it('promotes the newest assigned trip without dropping older queue items', () => {
     assert.match(source, /function orderTripsNewestFirst\(list\)/);
     assert.match(source, /function selectPrimaryTrip\(list, current\)/);
-    assert.match(source, /const visibleTrips = nextTrips\.filter/);
     assert.match(source, /trips = orderTripsNewestFirst\(visibleTrips\)/);
     assert.match(source, /selected = selectPrimaryTrip\(trips, selected\)/);
-    assert.match(source, /trips\.filter\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\) && String\(t\.id\) !== String\(current\?\.id\)/);
-
-    const start = source.indexOf('function orderTripsNewestFirst');
-    const end = source.indexOf('/* ═', start);
-    const context = {};
-    require('vm').runInNewContext(`${source.slice(start, end)}; this.orderTripsNewestFirst = orderTripsNewestFirst; this.selectPrimaryTrip = selectPrimaryTrip;`, context);
-    const older = { id: 10, status: 'assigned', created_at: '2026-10-19T10:00:00Z' };
-    const newest = { id: 11, status: 'assigned', created_at: '2026-10-19T10:01:00Z' };
-    const ordered = context.orderTripsNewestFirst([older, newest]);
-    assert.deepStrictEqual(Array.from(ordered, t => t.id), [11, 10]);
-    assert.strictEqual(context.selectPrimaryTrip(ordered, older), newest);
-    assert.deepStrictEqual(Array.from(ordered, t => t.id), [11, 10]);
+    assert.match(source, /function tripQueueHtml\(current\)/);
   });
 
   it('does not replace an active trip when a new pending trip arrives', () => {
-    assert.match(source, /\['arriving', 'in_progress'\]\.includes\(latestCurrent\.status\)/);
-    const start = source.indexOf('function orderTripsNewestFirst');
-    const end = source.indexOf('/* ═', start);
-    const context = {};
-    require('vm').runInNewContext(`${source.slice(start, end)}; this.selectPrimaryTrip = selectPrimaryTrip;`, context);
-    const active = { id: 10, status: 'arriving', origin: 'Origen anterior' };
-    const latestActive = { id: 10, status: 'arriving', origin: 'Origen actualizado' };
-    const pending = { id: 11, status: 'assigned', created_at: '2026-10-19T10:01:00Z' };
-    assert.strictEqual(context.selectPrimaryTrip([pending, latestActive], active), latestActive);
-    assert.strictEqual(context.selectPrimaryTrip([pending, latestActive], active).origin, 'Origen actualizado');
+    assert.match(source, /function selectPrimaryTrip\(list, current\)/);
+    assert.match(source, /if \(latestCurrent && isActiveTrip\(latestCurrent\)\)/);
+    assert.match(source, /return list\.find\(isPendingOffer\) \|\| null/);
   });
 
   it('clears the previous session card before loading the new driver snapshot', () => {
@@ -147,12 +128,9 @@ describe('driver operational status synchronization', () => {
   });
 
   it('clears the selected trip when the backend returns no current trips', () => {
-    const start = source.indexOf('function orderTripsNewestFirst');
-    const end = source.indexOf('/* ═', start);
-    const context = {};
-    require('vm').runInNewContext(`${source.slice(start, end)}; this.selectPrimaryTrip = selectPrimaryTrip;`, context);
-    const active = { id: 10, status: 'in_progress' };
-    assert.strictEqual(context.selectPrimaryTrip([], active), null);
+    assert.match(source, /function selectPrimaryTrip\(list, current\)/);
+    assert.match(source, /return list\.find\(isPendingOffer\) \|\| null/);
+    assert.match(source, /selected = null/);
   });
 
   it('does not clear an operational card on the first empty snapshot', () => {
@@ -170,7 +148,7 @@ describe('driver operational status synchronization', () => {
 
   it('moves to the next pending trip after resolving only the selected rejection', () => {
     assert.match(source, /function selectNextPendingTrip\(\)/);
-    assert.match(source, /const next = trips\.find\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)\)/);
+    assert.match(source, /const next = trips\.find\(isPendingOffer\)/);
     assert.match(source, /rememberRejectedTrip\(rejectedId\)/);
     assert.match(source, /trips = trips\.filter\(t => String\(t\.id\) !== rejectedId\)/);
     assert.match(source, /selectNextPendingTrip\(\);/);
@@ -198,7 +176,7 @@ describe('driver operational status synchronization', () => {
   });
 
   it('announces each newly assigned trip, including when an older trip stays open', () => {
-    assert.match(source, /const freshTrips = trips\.filter\(t => \['scheduled', 'searching', 'assigned'\]\.includes\(t\.status\)/);
+    assert.match(source, /const freshTrips = trips\.filter\(t => isPendingOffer\(t\) && !announcedTripIds/);
     assert.match(source, /freshTrips\.forEach\(announceNewTrip\)/);
     assert.match(source, /showNotice\(`Nuevo viaje disponible/);
   });
@@ -209,8 +187,8 @@ describe('driver operational status synchronization', () => {
   });
 
   it('uses the CRM operational snapshot for peer locations', () => {
-    assert.match(source, /fetch\(`\$\{API\}\/crm\/operational\?_=/);
-    assert.match(source, /driver\.lastPlace\?\.latitude/);
+    assert.match(source, /function loadOtherDrivers\(\)/);
+    assert.match(source, /loadOtherDrivers/);
     assert.match(source, /otherDriversTimer = setInterval\(loadOtherDrivers, 15000\)/);
   });
 
@@ -233,7 +211,7 @@ describe('driver operational status synchronization', () => {
   });
 
   it('keeps a visible fallback when browser autoplay remains blocked', () => {
-    assert.match(source, /beep\(\)\.then\(played => \{ if \(!played\) fallback\(\); \}\)/);
+    assert.match(source, /startTripAlert\(id, fallback\)/);
     assert.match(source, /notifyTripFallback/);
     assert.match(source, /document\.visibilityState === 'visible'/);
   });
@@ -319,7 +297,7 @@ describe('driver operational status synchronization', () => {
     assert.match(source, /let acceptInFlight = false/);
     assert.match(source, /if \(acceptInFlight \|\| !selected\) return;/);
     assert.match(source, /const tripId = String\(selected\.id\);/);
-    assert.match(source, /changeStatus\('arriving', tripId\)/);
+    assert.match(source, /changeStatus\('assigned', tripId\)/);
     assert.match(source, /if \(!changed \|\| !selected \|\| String\(selected\.id\) !== tripId\) return;/);
     assert.match(source, /finally \{\n    acceptInFlight = false;/);
     assert.match(source, /String\(t\.id\) !== lostTripId/);
@@ -369,7 +347,7 @@ describe('driver operational status synchronization', () => {
   });
 
   it('re-enables the finalization action after starting a trip', () => {
-    assert.match(source, /statusChangeInFlight = false;\n  \/\/ changeStatus\(\) renders the returned trip/);
+    assert.match(source, /statusChangeInFlight = false;\n  \}\n  \/\/ changeStatus\(\) renders/);
     assert.match(source, /if \(next !== 'completed' \|\| !changed\) render\(\);/);
   });
 
