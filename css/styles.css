@@ -641,8 +641,16 @@ button, input, select { touch-action: manipulation; }
 }
 .btn-refresh:hover { background: var(--surface2); }
 
-/* ── Alerta de viaje ────────────────────────────────────────── */
-.trip-alert {
+.sheet.alert-mode .alert-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent 0, var(--sheet) 14px);
+}
+.sheet.alert-mode .alert-actions button { position: relative; z-index: 1; }
+
+.alert-actions {
   padding: 8px 0;
 }
 .alert-badge {
@@ -928,7 +936,12 @@ button, input, select { touch-action: manipulation; }
 }
 
 /* ── Notice ─────────────────────────────────────────────────── */
+.notice.hidden { visibility: hidden; }
 .notice {
+  position: relative;
+  z-index: 1;
+  min-height: 48px;
+  box-sizing: border-box;
   padding: 11px 14px;
   background: #2b1a00;
   border: 1px solid #5a3e00;

@@ -666,7 +666,7 @@ function render() {
         </div>
       </div>
       ${tripQueueHtml(t)}
-      <div id="notice" class="notice hidden"></div>`;
+      <div id="notice" class="notice hidden" aria-live="polite"></div>`;
     bindTripQueue();
     return;
   }
