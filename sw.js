@@ -1,4 +1,4 @@
-const CACHE_NAME = 'livre-conductor-shell-v1';
+const CACHE_NAME = 'livre-conductor-shell-v2';
 const SHELL = ['/', '/index.html', '/css/styles.css', '/js/app.js', '/assets/logo_livre.png'];
 
 self.addEventListener('install', event => {
