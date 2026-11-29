@@ -1,11 +1,12 @@
 const { describe, it } = require('node:test');
 const assert = require('assert');
 const fs = require('fs');
-const source = fs.readFileSync('js/app.js', 'utf8');
-const html = fs.readFileSync('index.html', 'utf8');
-const styles = fs.readFileSync('css/styles.css', 'utf8');
-const nativeSource = fs.readFileSync('android/app/src/main/java/com/livre/conductor/MainActivity.java', 'utf8');
-const sessionStoreSource = fs.readFileSync('android/app/src/main/java/com/livre/conductor/SessionStore.java', 'utf8');
+const readText = path => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const source = readText('js/app.js');
+const html = readText('index.html');
+const styles = readText('css/styles.css');
+const nativeSource = readText('android/app/src/main/java/com/livre/conductor/MainActivity.java');
+const sessionStoreSource = readText('android/app/src/main/java/com/livre/conductor/SessionStore.java');
 
 describe('driver operational status synchronization', () => {
   it('fetches the backend status before rendering the control', () => {

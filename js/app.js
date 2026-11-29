@@ -336,8 +336,10 @@ function unlockAlertAudio() {
 let tripAlertTimer = null;
 let tripAlertStopTimer = null;
 let tripAlertTripId = null;
+let tripAlertGeneration = 0;
 
 function stopTripAlert() {
+  tripAlertGeneration += 1;
   if (tripAlertTimer !== null) window.clearInterval(tripAlertTimer);
   if (tripAlertStopTimer !== null) window.clearTimeout(tripAlertStopTimer);
   tripAlertTimer = null;
@@ -347,11 +349,14 @@ function stopTripAlert() {
 
 function startTripAlert(tripId, fallback) {
   stopTripAlert();
+  const generation = tripAlertGeneration;
   tripAlertTripId = String(tripId);
   const ring = () => {
-    if (tripAlertTripId !== String(tripId)) return;
+    if (generation !== tripAlertGeneration || tripAlertTripId !== String(tripId)) return;
     if (document.visibilityState === 'visible') {
-      beep().then(played => { if (!played) fallback(); });
+      beep().then(played => {
+        if (generation === tripAlertGeneration && tripAlertTripId === String(tripId) && !played) fallback();
+      });
     } else {
       fallback();
     }
@@ -1022,30 +1027,14 @@ async function loadTrips() {
     if (selectedCancelled) {
       stopTripAlert();
       playCancellationAlert();
-      addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.');
+      openCancellationPopup('Viaje cancelado', 'El pasajero canceló el viaje.');
+      addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.', false);
       lastCancelledTrip = { ...selected, status: 'cancelled' };
       selected = null;
       emptyTripsReads = 0;
       clearTripRoute();
       void loadOtherDrivers();
-    } else if (selected && !selectedStillPresent && selected.status !== 'cancelled'
-        && selected.status !== 'completed') {
-        lastCancelledTrip = { ...selected, status: 'cancelled' };
-        stopTripAlert();
-        playCancellationAlert();
-        addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje o la solicitud dejó de estar disponible.');
-        selected = null;
-        emptyTripsReads = 0;
-        clearTripRoute();
-        void loadOtherDrivers();
-      }
-      if (selected && selected.status !== 'cancelled' && !selectedStillPresent && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled')) {
-        addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.');
-        selected = null;
-        emptyTripsReads = 0;
-        clearTripRoute();
-        void loadOtherDrivers();
-      }
+    }
     if (visibleTrips.length) {
       emptyTripsReads = 0;
       trips = orderTripsNewestFirst(visibleTrips);
@@ -2551,11 +2540,11 @@ function updateDriverNotificationBadge() {
   badge.textContent = driverUnreadNotificationCount > 99 ? '99+' : String(driverUnreadNotificationCount);
   button.setAttribute('aria-label', `${driverUnreadNotificationCount} notificación${driverUnreadNotificationCount === 1 ? '' : 'es'} sin leer`);
 }
-function addDriverNotification(title, body) {
+function addDriverNotification(title, body, showPopup = true) {
   driverNotifications.push({ id: `${Date.now()}-${Math.random()}`, title, body, time: new Date().toLocaleString('es-AR') });
   driverUnreadNotificationCount += 1;
   saveDriverNotifications(); renderDriverNotifications(); updateDriverNotificationBadge();
-  showTripNotice(body);
+  if (showPopup) showTripNotice(body);
 }
 function openCancellationPopup(title, body) {
   document.getElementById('driverCancellationPopup')?.remove();

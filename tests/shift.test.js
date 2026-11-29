@@ -2,8 +2,9 @@ const { describe, it } = require('node:test');
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync('js/app.js', 'utf8');
-const html = fs.readFileSync('index.html', 'utf8');
+const readText = path => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const source = readText('js/app.js');
+const html = readText('index.html');
 
 function historyTotals(data) {
   const start = source.indexOf('const money =');

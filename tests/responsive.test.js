@@ -2,9 +2,10 @@ const { describe, it } = require('node:test');
 const assert = require('assert');
 const fs = require('fs');
 
-const css = fs.readFileSync('css/styles.css', 'utf8');
-const html = fs.readFileSync('index.html', 'utf8');
-const js = fs.readFileSync('js/app.js', 'utf8');
+const readText = path => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const css = readText('css/styles.css');
+const html = readText('index.html');
+const js = readText('js/app.js');
 
 describe('responsive conductor shell', () => {
   it('keeps login and app shells safe on dynamic-height mobile viewports', () => {
@@ -28,7 +29,7 @@ describe('responsive conductor shell', () => {
   });
 
   it('busts the deployed stylesheet after responsive changes', () => {
-    assert.match(html, /css\/styles\.css\?v=conductor-voice-layout-20261102-06/);
+    assert.match(html, /css\/styles\.css\?v=conductor-offer-stability-20261129-01/);
   });
 
   it('limits the global font scale setting to 12–18 px', () => {
