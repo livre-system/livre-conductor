@@ -384,6 +384,26 @@ async function beep() {
   }
 }
 
+function playCancellationAlert() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(260, now);
+    oscillator.frequency.exponentialRampToValueAtTime(130, now + 0.18);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.2);
+    window.setTimeout(() => context.close().catch(() => {}), 350);
+  } catch (_) {}
+}
+
 function installAudioGestureUnlock() {
   const events = ['pointerdown', 'touchstart', 'keydown'];
   const onGesture = () => {
@@ -1001,6 +1021,7 @@ async function loadTrips() {
     const selectedCancelled = selected && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
     if (selectedCancelled) {
       stopTripAlert();
+      playCancellationAlert();
       addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.');
       lastCancelledTrip = { ...selected, status: 'cancelled' };
       selected = null;
@@ -1010,6 +1031,8 @@ async function loadTrips() {
     } else if (selected && !selectedStillPresent && selected.status !== 'cancelled'
         && selected.status !== 'completed') {
         lastCancelledTrip = { ...selected, status: 'cancelled' };
+        stopTripAlert();
+        playCancellationAlert();
         addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje o la solicitud dejó de estar disponible.');
         selected = null;
         emptyTripsReads = 0;
