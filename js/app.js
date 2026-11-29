@@ -263,7 +263,9 @@ function showTripNotice(msg) {
   overlay.innerHTML = `<div class="trip-notice-card"><span>${esc(msg)}</span><button type="button" aria-label="Cerrar">×</button></div>`;
   overlay.querySelector('button').onclick = () => overlay.remove();
   document.body.appendChild(overlay);
-  window.setTimeout(() => overlay.remove(), 60000);
+  window.setTimeout(() => {
+    if (document.getElementById('tripNoticeOverlay') === overlay) overlay.remove();
+  }, 60000);
 }
 
 function speak(text) {
@@ -968,11 +970,13 @@ async function loadTrips() {
     const selectedCancelled = selected && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
     if (selectedCancelled) {
       addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.');
+      lastCancelledTrip = { ...selected, status: 'cancelled' };
       selected = null;
       emptyTripsReads = 0;
       clearTripRoute();
       void loadOtherDrivers();
-    } else if (selected && !selectedStillPresent && selected.status !== 'cancelled') {
+    } else if (selected && !selectedStillPresent && selected.status !== 'cancelled'
+        && selected.status !== 'completed') {
         lastCancelledTrip = { ...selected, status: 'cancelled' };
         addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje o la solicitud dejó de estar disponible.');
         selected = null;
