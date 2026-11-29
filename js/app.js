@@ -333,6 +333,33 @@ function unlockAlertAudio() {
   }
 }
 
+let tripAlertTimer = null;
+let tripAlertStopTimer = null;
+let tripAlertTripId = null;
+
+function stopTripAlert() {
+  if (tripAlertTimer !== null) window.clearInterval(tripAlertTimer);
+  if (tripAlertStopTimer !== null) window.clearTimeout(tripAlertStopTimer);
+  tripAlertTimer = null;
+  tripAlertStopTimer = null;
+  tripAlertTripId = null;
+}
+
+function startTripAlert(tripId, fallback) {
+  stopTripAlert();
+  tripAlertTripId = String(tripId);
+  const ring = () => {
+    if (tripAlertTripId !== String(tripId)) return;
+    if (document.visibilityState === 'visible') {
+      beep().then(played => { if (!played) fallback(); });
+    } else {
+      fallback();
+    }
+  };
+  ring();
+  tripAlertTimer = window.setInterval(ring, 5000);
+  tripAlertStopTimer = window.setTimeout(stopTripAlert, 30000);
+}
 async function beep() {
   try {
     const source = supportedToneSource();
@@ -743,6 +770,7 @@ function render() {
 ══════════════════════════════════════════════════════════════ */
 async function acceptTrip() {
   if (acceptInFlight || !selected) return;
+  stopTripAlert();
   const tripId = String(selected.id);
   acceptInFlight = true;
   try {
@@ -792,6 +820,7 @@ function rememberRejectedTrip(id) {
 
 async function rejectTrip() {
   if (!selected || !confirm('¿Rechazar este viaje?')) return;
+  stopTripAlert();
   if (DEMO) {
     await changeStatus('cancelled');
     return;
@@ -814,6 +843,7 @@ async function rejectTrip() {
 
 function dismissTrip() {
   if (!selected) return;
+  stopTripAlert();
   const dismissedId = rememberRejectedTrip(selected.id);
   trips = trips.filter(t => String(t.id) !== dismissedId);
   selected = null;
@@ -823,6 +853,7 @@ function dismissTrip() {
 
 async function nextStatus() {
   if (statusChangeInFlight || !selected) return;
+  stopTripAlert();
   const next = { assigned: 'arriving', arriving: 'in_progress', in_progress: 'completed' }[selected.status];
   if (!next) return;
   const tripId = String(selected.id);
@@ -969,6 +1000,7 @@ async function loadTrips() {
     const selectedStillPresent = selected && visibleTrips.some(t => String(t.id) === String(selected.id));
     const selectedCancelled = selected && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
     if (selectedCancelled) {
+      stopTripAlert();
       addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.');
       lastCancelledTrip = { ...selected, status: 'cancelled' };
       selected = null;
@@ -1988,6 +2020,7 @@ async function loadOtherDrivers() {
    NOTIFICACIÓN DE VIAJE NUEVO
 ══════════════════════════════════════════════════════════════ */
 function announceNewTrip(t) {
+  stopTripAlert();
   document.getElementById("tripNoticeOverlay")?.remove();
   document.getElementById('driverCancellationPopup')?.remove();
   if (operationalStatus === 'out_of_service' || !t) {
@@ -2004,12 +2037,8 @@ function announceNewTrip(t) {
   showNotice(`Nuevo viaje disponible: ${t.origin || 'origen'} → ${t.destination || 'destino'}`);
   const fallback = () => window.AndroidGps?.notifyTripFallback?.(
     id, t.origin || '', t.destination || '', preferences.tone);
-  if (document.visibilityState === 'visible') {
-    beep().then(played => { if (!played) fallback(); });
-    speak(`Nuevo viaje disponible. Origen: ${t.origin}. Destino: ${t.destination}.`);
-  } else {
-    fallback();
-  }
+  startTripAlert(id, fallback);
+  speak(`Nuevo viaje disponible. Origen: ${t.origin}. Destino: ${t.destination}.`);
   diagLog('trip_announce_end', { mode: document.visibilityState === 'visible' ? 'foreground' : 'background' });
 }
 
