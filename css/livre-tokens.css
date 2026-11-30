@@ -27,3 +27,4 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .livre-button-secondary { min-height:var(--livre-control-h); padding:0 16px; border:1px solid var(--livre-line); border-radius:var(--livre-radius-md); background:transparent; color:inherit; font-weight:700; }
 .livre-button-danger { min-height:var(--livre-control-h); padding:0 16px; border:0; border-radius:var(--livre-radius-md); background:var(--livre-red); color:#fff; font-weight:800; }
 .livre-button-primary:hover, .livre-button-secondary:hover, .livre-button-danger:hover { transform:translateY(-1px); filter:brightness(1.06); }
+.livre-cockpit-surface { background:linear-gradient(145deg, rgba(24,26,32,.98), rgba(11,13,18,.98)); border:1px solid var(--livre-line); border-radius:24px; box-shadow:0 18px 50px rgba(0,0,0,.28); }
