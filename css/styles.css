@@ -9,6 +9,7 @@
   --passenger-pink: #e8003d;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
   --suite-shadow: 0 10px 30px rgba(15, 25, 35, .12);
+  --suite-focus: #087f83;
 }
 body { font-family: var(--suite-font); }
 .topbar {
