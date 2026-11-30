@@ -26,3 +26,4 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .livre-button-primary { min-height:var(--livre-control-h); padding:0 16px; border:0; border-radius:var(--livre-radius-md); background:var(--livre-red); color:#fff; font-weight:800; }
 .livre-button-secondary { min-height:var(--livre-control-h); padding:0 16px; border:1px solid var(--livre-line); border-radius:var(--livre-radius-md); background:transparent; color:inherit; font-weight:700; }
 .livre-button-danger { min-height:var(--livre-control-h); padding:0 16px; border:0; border-radius:var(--livre-radius-md); background:var(--livre-red); color:#fff; font-weight:800; }
+.livre-button-primary:hover, .livre-button-secondary:hover, .livre-button-danger:hover { transform:translateY(-1px); filter:brightness(1.06); }
