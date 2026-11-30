@@ -1027,7 +1027,6 @@ async function loadTrips() {
     const selectedCancelled = selected && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
     if (selectedCancelled) {
       stopTripAlert();
-      playCancellationAlert();
       openCancellationPopup('Viaje cancelado', 'El pasajero canceló el viaje.');
       addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.', false);
       lastCancelledTrip = { ...selected, status: 'cancelled' };
