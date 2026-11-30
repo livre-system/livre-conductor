@@ -1940,6 +1940,8 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 .sheet.empty-state .operational-panel-button:hover, .sheet.empty-state .operational-panel-button.selected { transform:translateY(-2px); }
 .sheet.active-mode { box-shadow:0 24px 70px rgba(0,0,0,.34), 0 0 0 1px rgba(232,0,61,.28); }
 .sheet.active-mode .active-status { border-radius:16px; box-shadow:0 8px 24px rgba(8,127,131,.16); }
+.sheet.active-mode .active-status-text { font-weight:900; letter-spacing:-.02em; }
+.sheet.active-mode .route-card { box-shadow:0 12px 30px rgba(0,0,0,.18); }
 .sheet.alert-mode .stop-address { font-size: 14px; line-height: 1.3; }
 .sheet.alert-mode .alert-actions button {
   min-height: 50px;
