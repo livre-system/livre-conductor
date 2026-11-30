@@ -21,3 +21,4 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .livre-state { display:flex; align-items:center; gap:9px; min-height:44px; padding:10px 12px; border:1px solid var(--livre-line); border-radius:var(--livre-radius-sm); color:var(--livre-muted); background:rgba(255,255,255,.04); }
 .livre-state[data-state="error"] { color:#ff9db4; border-color:#783044; background:#2a0810; }
 .livre-state[data-state="success"] { color:#35d0b0; border-color:#246b62; background:#08221f; }
+.livre-modal-surface { border-radius:var(--livre-radius-lg); box-shadow:var(--livre-shadow-md); }
