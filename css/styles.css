@@ -1833,37 +1833,23 @@ body.trip-active .sheet.active-mode .btn-primary {
 @media (max-width: 430px) {
   .sheet.alert-mode {
     width: min(calc(92vw / var(--ui-scale)), 480px);
-    height: auto;
-    min-height: 0;
     max-height: min(calc(100dvh - 32px), 590px);
   }
   .sheet.alert-mode .sheet-inner {
-    padding-inline: 16px;
     max-height: min(calc(100dvh - 74px), 520px);
+    overflow-y: auto;
   }
 }
 
 @media (max-width: 350px) {
-  body.trip-active .sheet.active-mode .sheet-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(136px, 44%);
-    gap: 7px;
-    padding-inline: 9px;
-  }
-  body.trip-active .sheet.active-mode .btn-primary { font-size: 10px; }
+  .sheet.alert-mode { width: min(calc(94vw / var(--ui-scale)), 480px); }
+  .sheet.alert-mode .alert-title { font-size: 22px; }
+  .sheet.alert-mode .stop-address { font-size: 13px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .sheet.alert-mode {
-    height: auto;
-    min-height: 0;
-    max-height: calc(100dvh / var(--ui-scale) - 24px);
-  }
-  .sheet.alert-mode .alert-title { margin-bottom: 10px; font-size: 25px; }
-  .sheet.alert-mode .route-card { padding: 10px 12px; margin-bottom: 9px; }
-  .sheet.alert-mode .route-stop + .route-stop { margin-top: 9px; }
-  .sheet.alert-mode .fare-row { padding: 8px 12px; margin-bottom: 9px; }
-  .sheet.alert-mode .btn-accept,
-  .sheet.alert-mode .btn-reject { min-height: 48px; }
+  .sheet.alert-mode { max-height: calc(100dvh / var(--ui-scale) - 24px); }
+  .sheet.alert-mode .sheet-inner { max-height: calc(100dvh / var(--ui-scale) - 68px); }
 }
 
 body.trip-active .topbar .header-icon-button { display: grid; place-items: center; }
