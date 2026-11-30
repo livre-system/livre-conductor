@@ -649,6 +649,7 @@ function render() {
     : selected?.status === 'completed'
       ? selected
       : trips.find(isPendingOffer);
+  if (!t || !isPendingOffer(t)) stopTripAlert();
   document.body.classList.toggle('trip-active', isActiveTrip(t));
 
   const sheet  = $('sheet');
@@ -1048,6 +1049,12 @@ async function loadTrips() {
     } else {
       emptyTripsReads += 1;
       trips = [];
+    }
+    // Si otro conductor tomó la oferta, el backend ya no la devuelve.
+    // Cortar inmediatamente el alerta web y cualquier aviso nativo.
+    if (!visibleTrips.some(t => isPendingOffer(t))) {
+      stopTripAlert();
+      document.getElementById('tripNoticeOverlay')?.remove();
     }
     // La tarjeta principal toma el pendiente más nuevo; los anteriores quedan en la cola.
     selected = selectPrimaryTrip(trips, selected);
