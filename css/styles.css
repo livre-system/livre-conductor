@@ -1949,3 +1949,17 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
   font-size: 12px;
   letter-spacing: .015em;
 }
+
+/* Livre Cockpit vNext: foco inmediato para el conductor */
+#loginView { background: radial-gradient(circle at 50% 18%, rgba(232,0,61,.18), transparent 38%), linear-gradient(145deg,#07080a 0%,#101820 72%,#071f22 100%); }
+.login-wrap { width: min(430px,100%); padding: 34px; border: 1px solid rgba(255,255,255,.1); border-radius: 28px; background: rgba(11,13,18,.8); box-shadow: 0 28px 90px rgba(0,0,0,.44), inset 0 1px rgba(255,255,255,.06); backdrop-filter: blur(18px); }
+.login-logo { margin-bottom: 34px; }
+.login-wrap h1 { font-size: clamp(32px,6vw,42px); }
+.login-sub { max-width: 300px; }
+#appView::after { content: 'LIVRE  /  OPERACIÓN EN VIVO'; position: fixed; top: 78px; left: 18px; z-index: 3; padding: 6px 10px; border: 1px solid rgba(53,208,176,.28); border-radius: 999px; background: rgba(7,8,10,.7); color: #6ee7d0; font-size: 10px; font-weight: 800; letter-spacing: .14em; pointer-events: none; }
+#sheet.empty-state { border-top: 3px solid #35d0b0; }
+#sheet.empty-state .sheet-inner { max-width: 620px; margin: 0 auto; }
+#sheet.alert-mode { border-top: 3px solid #e8003d; }
+#sheet.active-mode { border-top: 3px solid #35d0b0; }
+@media (min-width: 760px) { #sheet.empty-state, #sheet.alert-mode, #sheet.active-mode { width: min(620px,calc(100vw - 48px)); left: 24px; right: auto; border-radius: 24px; bottom: 24px; } }
+@media (max-width: 520px) { #appView::after { top: 72px; left: 12px; font-size: 9px; } .login-wrap { padding: 28px 22px; border-radius: 24px; } }
