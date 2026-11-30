@@ -7,8 +7,8 @@
 :root {
   --passenger-teal: #087f83;
   --passenger-pink: #e8003d;
-  --passenger-map-bg: #d8e1e5;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
+  --suite-shadow: 0 10px 30px rgba(15, 25, 35, .12);
 }
 body { font-family: var(--suite-font); }
 .topbar {
@@ -70,8 +70,8 @@ body { font-family: var(--suite-font); }
   --passenger-teal: #087f83;
   --passenger-pink: #e8003d;
   --passenger-map-bg: #d8e1e5;
-  --suite-radius: 16px;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
+  --suite-shadow: 0 10px 30px rgba(15, 25, 35, .12);
 }
 
 /* ── Reset ───────────────────────────────────────────────────── */
