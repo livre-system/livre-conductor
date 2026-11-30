@@ -15,3 +15,6 @@
   --livre-shadow-md: 0 10px 30px rgba(0,0,0,.22);
   --livre-font: Inter, ui-sans-serif, system-ui, sans-serif;
 }
+
+button, input, select, textarea { font-family: var(--livre-font); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--livre-teal); outline-offset: 2px; box-shadow: var(--livre-focus-ring); }
