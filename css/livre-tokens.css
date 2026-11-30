@@ -23,3 +23,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .livre-state[data-state="success"] { color:#35d0b0; border-color:#246b62; background:#08221f; }
 .livre-modal-surface { border-radius:var(--livre-radius-lg); box-shadow:var(--livre-shadow-md); }
 .livre-card-surface { border:1px solid var(--livre-line); border-radius:var(--livre-radius-md); box-shadow:var(--livre-shadow-sm); }
+.livre-button-primary { min-height:var(--livre-control-h); padding:0 16px; border:0; border-radius:var(--livre-radius-md); background:var(--livre-red); color:#fff; font-weight:800; }
+.livre-button-secondary { min-height:var(--livre-control-h); padding:0 16px; border:1px solid var(--livre-line); border-radius:var(--livre-radius-md); background:transparent; color:inherit; font-weight:700; }
