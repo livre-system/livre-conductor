@@ -1949,14 +1949,22 @@ function tokenClaims() {
   } catch (_) { return {}; }
 }
 
+function driverLastSeenLabel(driver) {
+  const timestamp = Date.parse(driver?.lastSee || '');
+  if (!Number.isFinite(timestamp)) return 'Sin hora de actualización';
+  const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
+  return seconds < 60 ? 'Actualizado hace menos de 1 min' : `Actualizado hace ${Math.floor(seconds / 60)} min`;
+}
+
 function driverPopupHtml(driver, current = false) {
   const vehicle = driver?.vehicle || {};
   const trip = ['assigned', 'arriving', 'in_progress'].includes(driver?.tripStatus) ? 'En viaje' : 'Sin viaje';
+  const gpsLabel = isFreshDriverLocation(driver) ? 'GPS activo' : 'GPS desactualizado';
   return `<div class="driver-popup ${current ? 'driver-popup-current' : ''}"><strong>${current ? 'Tu ubicación · ' : ''}${esc(driver?.driverName || 'Conductor')}</strong>
     <div><b>Vehículo:</b> ${esc(vehicle.model || 'No informado')}</div>
     <div><b>Patente:</b> ${esc(vehicle.plate || 'No informada')}</div>
     <div><b>Estado operativo:</b> ${esc(driver?.operationalLabel || 'No informado')}</div>
-    <div><b>Estado de viaje:</b> ${trip}</div></div>`;
+    <div><b>Estado de viaje:</b> ${trip}</div><div><b>GPS:</b> ${gpsLabel}</div><div class="driver-popup-last-seen">${driverLastSeenLabel(driver)}</div></div>`;
 }
 
 function otherDriverIcon(driver = {}) {

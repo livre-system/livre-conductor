@@ -1231,6 +1231,7 @@ body { font-size: var(--font-size-base); }
 
 .driver-popup strong { display: block; margin-bottom: 5px; color: #0b5db5; font-size: 14px; }
 .driver-popup-current strong { color: #13824d; }
+.driver-popup-last-seen { margin-top: 6px; color: #64748b; font-size: 11px; }
 .settings-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--modal-overlay); }
 .settings-modal.hidden { display: none; }
 .settings-card { width: min(100%, 370px); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 24px 70px #000b; }
