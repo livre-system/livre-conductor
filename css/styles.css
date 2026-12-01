@@ -1261,7 +1261,10 @@ body[data-theme="light"] .operational-panel { background: #ffffffed; }
 body[data-theme="light"] .leaflet-control-attribution { background: #fff9 !important; color: #555 !important; }
 body[data-theme="light"] .operational-status-menu { background: #fffffff7; box-shadow: 0 14px 34px #17202a26; }
 body[data-theme="light"] .notice { background: #fff8e6; border-color: #e6c66a; color: #725400; }
-body[data-theme="light"] .leaflet-control-attribution { color: #596575 !important; }
+body[data-theme="light"] .driver-popup { color: #17202a; background: #fff; }
+body[data-theme="light"] .driver-popup strong { color: #075985; }
+body[data-theme="light"] .driver-popup-current strong { color: #137a4a; }
+
 
 @media (max-width: 430px) {
   .topbar-logo-image { max-width: 88px; height: 27px; }
