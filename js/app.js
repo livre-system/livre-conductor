@@ -1957,7 +1957,11 @@ function driverLastSeenLabel(driver) {
 }
 
 function driverPopupHtml(driver, current = false) {
-  return `<div class="driver-popup ${current ? 'driver-popup-current' : ''}"><strong>${current ? 'Tu ubicación · ' : ''}${esc(driver?.driverName || 'Conductor')}</strong></div>`;
+  const vehicle = driver?.vehicle || {};
+  const trip = ['assigned', 'arriving', 'in_progress'].includes(driver?.tripStatus) ? 'En viaje' : 'Sin viaje';
+  const gpsLabel = isFreshDriverLocation(driver) ? 'GPS activo' : 'GPS desactualizado';
+  return `<div class="driver-popup ${current ? 'driver-popup-current' : ''}"><strong>${current ? 'Tu ubicación · ' : ''}${esc(driver?.driverName || 'Conductor')}</strong><div class="driver-popup-details" hidden>
+    <div><b>Vehículo:</b> ${esc(vehicle.model || 'No informado')}</div><div><b>Patente:</b> ${esc(vehicle.plate || 'No informada')}</div><div><b>Estado operativo:</b> ${esc(driver?.operationalLabel || 'No informado')}</div><div><b>Estado de viaje:</b> ${trip}</div><div><b>GPS:</b> ${gpsLabel}</div><div class="driver-popup-last-seen">${driverLastSeenLabel(driver)}</div></div></div>`;
 }
 
 function otherDriverIcon(driver = {}) {
