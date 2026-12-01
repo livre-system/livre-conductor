@@ -2019,7 +2019,9 @@ async function loadOtherDrivers() {
       const lat = Number(driver.latitude);
       const lng = Number(driver.longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      L.marker([lat, lng], { icon: otherDriverIcon(driver), keyboard: false, title: 'Conductor activo' }).addTo(otherDriversLayer);
+      L.marker([lat, lng], { icon: otherDriverIcon(driver), keyboard: false, title: driver.driverName || 'Conductor activo' })
+        .bindPopup(driverPopupHtml(driver))
+        .addTo(otherDriversLayer);
     });
     return true;
   } catch (_) {
