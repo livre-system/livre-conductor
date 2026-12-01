@@ -680,7 +680,7 @@ function render() {
           ${DEMO ? '🧪 DEMO — ' : ''}${isScheduled ? 'VIAJE PROGRAMADO' : 'Viaje recibido'}
         </div>
         <div class="alert-title">${scheduledAccepted ? 'Viaje programado aceptado' : isScheduled ? '¿Aceptás este viaje programado?' : '¿Aceptás este viaje?'}</div>
-        ${isScheduled ? `<div class="scheduled-trip-highlight"><small>HORA EXACTA DEL VIAJE</small><strong>${esc(scheduledTripLabel(t.scheduled_at))}</strong></div>` : ''}
+        ${isScheduled ? `<div class="scheduled-trip-highlight"><small>HORA DEL VIAJE</small><strong>${esc(scheduledTripLabel(t.scheduled_at))}</strong><span>La búsqueda comienza con anticipación. Aceptá para reservar este horario.</span></div>` : ''}
 
         ${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<div class="passenger-card"><strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: ${esc(t.passenger_phone)}</small>` : ""}</div>` : ""}
         <div class="route-card">

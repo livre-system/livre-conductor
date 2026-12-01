@@ -688,6 +688,11 @@ button, input, select { touch-action: manipulation; }
   line-height: 1.15;
   color: #fff3cf;
 }
+.scheduled-trip-highlight span {
+  color: #ffe8ae;
+  font-size: 12px;
+  line-height: 1.35;
+}
 .alert-pulse {
   width: 8px;
   height: 8px;
