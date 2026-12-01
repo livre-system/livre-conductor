@@ -2017,6 +2017,13 @@ async function loadOtherDrivers() {
         diagLog('gps_map_refresh_from_active_feed');
       }
     }
+    if (!ownDriver) {
+      const currentLat = Number(lastMapPosition?.[0]);
+      const currentLng = Number(lastMapPosition?.[1]);
+      if (!Number.isFinite(currentLat) || !Number.isFinite(currentLng)) {
+        diagLog('gps_map_marker_waiting_for_own_fix');
+      }
+    }
     if (!otherDriversVisible()) return true;
     const icon = otherDriverIcon();
     drivers.forEach(driver => {
