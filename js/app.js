@@ -1794,14 +1794,14 @@ async function loadTripRoute(phase) {
 function initMap() {
   map = L.map('map', { zoomControl: false }).setView([-38.7183, -62.2663], 12);
   const conductorTileLayer = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
     { attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors', maxZoom: 19 },
   ).addTo(map);
   let conductorTileFallbackUsed = false;
   conductorTileLayer.on('tileerror', () => {
     if (conductorTileFallbackUsed || !map) return;
     conductorTileFallbackUsed = true;
-    conductorTileLayer.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}');
+    conductorTileLayer.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
   });
   L.control.zoom({ position: 'topright' }).addTo(map);
   loadOtherDrivers();
