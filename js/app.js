@@ -2898,6 +2898,9 @@ window.onNativeAppResume = () => {
 };
 window.addEventListener('focus', () => {
   restartGpsAfterBackground();
-  startTripsPolling();
+  if (token) {
+    if ($('loginView')?.classList.contains('hidden') === false) openApp();
+    startTripsPolling();
+  }
 });
 if (token) openApp();
