@@ -2750,11 +2750,11 @@ async function startHandieConversation() {
     if (DEMO) { setHandieState(true, 'Livi activa (demo)'); return; }
     const tokenResponse = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-token`, { headers: h() });
     const token = await tokenResponse.json();
-    if (!tokenResponse.ok || !token.conversation_token) throw Error(token.detail || 'No se pudo iniciar la voz');
+    if (!tokenResponse.ok || !token.signed_url) throw Error(token.detail || 'No se pudo iniciar la voz');
     const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.33.0/+esm');
     handieConversation = await Conversation.startSession({
-      conversationToken: token.conversation_token,
-      connectionType: 'webrtc',
+      signedUrl: token.signed_url,
+      connectionType: 'websocket',
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       overrides: { tts: { speed: Number(['1','1.15','1.2'].includes(String(preferences.voiceSpeed)) ? preferences.voiceSpeed : '1') } },
       clientTools: {
