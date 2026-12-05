@@ -2751,7 +2751,7 @@ async function startHandieConversation() {
     const tokenResponse = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-token`, { headers: h() });
     const token = await tokenResponse.json();
     if (!tokenResponse.ok || !token.conversation_token) throw Error(token.detail || 'No se pudo iniciar la voz');
-    const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@0.6.2/+esm');
+    const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.33.0/+esm');
     handieConversation = await Conversation.startSession({
       conversationToken: token.conversation_token,
       connectionType: 'webrtc',
