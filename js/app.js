@@ -2754,7 +2754,7 @@ async function startHandieConversation() {
     const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@0.6.2/+esm');
     handieConversation = await Conversation.startSession({
       signedUrl: token.signed_url,
-      connectionType: 'websocket',
+      connectionType: 'webrtc',
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       overrides: { tts: { speed: Number(['1','1.15','1.2'].includes(String(preferences.voiceSpeed)) ? preferences.voiceSpeed : '1') } },
       clientTools: {
