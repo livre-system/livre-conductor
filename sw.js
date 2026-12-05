@@ -1,6 +1,6 @@
 // La APK usa este frontend remoto. Network-first permite publicar cambios
 // sin reinstalar la APK; el cache queda sólo como fallback sin conexión.
-const CACHE_NAME = 'livre-conductor-shell-v17';
+const CACHE_NAME = 'livre-conductor-shell-v18';
 const SHELL = ['/', '/index.html', '/css/styles.css', '/js/app.js', '/assets/logo_livre.png'];
 
 self.addEventListener('install', event => {

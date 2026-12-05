@@ -2094,6 +2094,7 @@ async function loadOperationalStatus() {
     if (requestEpoch !== authEpoch || requestToken !== token) return false;
     if (!OPERATIONAL_STATUS_LABELS[data.status]) throw Error('invalid-status');
     operationalStatus = data.status;
+    if (operationalStatus === 'available') await requestImmediateGpsSync();
     updateOwnMarkerStyle();
     renderOperationalStatus();
     return true;
