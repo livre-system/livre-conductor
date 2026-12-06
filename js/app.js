@@ -2744,11 +2744,8 @@ async function startHandieConversation() {
     if (!DEMO) {
       if (!navigator.mediaDevices?.getUserMedia) throw Error('Este dispositivo no permite usar el micrófono desde la aplicación.');
       handiePermissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      handiePermissionStream.getTracks().forEach(track => track.stop());
-      handiePermissionStream = null;
-      // Android WebView necesita un pequeño margen para liberar el primer
-      // capturador antes de que ElevenLabs abra el micrófono real.
-      await new Promise(resolve => setTimeout(resolve, 350));
+      // La pista se mantiene activa: ElevenLabs necesita capturarla durante toda la sesión.
+      // No detenerla aquí; se libera en endHandieConversation().
     }
     setHandieState(false, 'Conectando con Livi…');
     const sessionId = await ensureHandieSession();
