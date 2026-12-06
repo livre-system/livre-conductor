@@ -2757,6 +2757,9 @@ async function startHandieConversation() {
     handieConversation = await Conversation.startSession({
       signedUrl: token.signed_url,
       connectionType: 'websocket',
+      onConnect: () => {
+        if (handieSessionId === sessionId) setHandieState(true, 'Livi activa');
+      },
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       overrides: { tts: { speed: Number(['1','1.15','1.2'].includes(String(preferences.voiceSpeed)) ? preferences.voiceSpeed : '1') } },
       clientTools: {
@@ -2803,9 +2806,9 @@ async function startHandieConversation() {
         if (status === 'connected') setHandieState(true, 'Livi activa');
         if (status === 'disconnected') setHandieState(false, 'Livi inactiva');
       },
-      onDisconnect: () => {
+      onDisconnect: (details) => {
         if (handieSessionId !== sessionId || handieUserClosing) return;
-        diagLog('handie_voice_disconnected', { reconnecting: true });
+        diagLog('handie_voice_disconnected', { reconnecting: true, reason: String(details?.reason || details?.message || '').slice(0, 160) });
         setHandieState(false, 'Reconectando Livi…');
         handieConversation = null;
         handieStarting = true;
