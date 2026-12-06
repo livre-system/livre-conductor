@@ -2779,7 +2779,16 @@ async function startHandieConversation() {
           });
           const result = await response.json();
           if (!response.ok) return { success: false, message: result.detail || 'No se pudo reasignar el viaje.' };
-          addDriverNotification('Viaje reasignado correctamente', `${selected?.origin || 'Origen'} → ${selected?.destination || 'Destino'}`);
+          const reassignedTrip = selected ? { ...selected } : null;
+          const reassignedTripId = String(result.trip_id || selected?.id || '');
+          stopTripAlert();
+          if (selected && String(selected.id) === reassignedTripId) selected = null;
+          trips = trips.filter(t => String(t.id) !== reassignedTripId);
+          lastCancelledTrip = reassignedTrip ? { ...reassignedTrip, status: 'cancelled' } : lastCancelledTrip;
+          clearTripRoute();
+          render();
+          void loadTrips();
+          addDriverNotification('Viaje reasignado correctamente', 'El viaje dejó de estar asignado a este conductor.');
           return { success: true, message: 'El viaje volvió a la búsqueda de conductores.', trip_id: result.trip_id, status: result.status };
         },
         handle_in_progress_incident: async ({ reason, can_continue, replace_driver, confirmed }) => {
