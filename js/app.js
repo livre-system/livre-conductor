@@ -2758,7 +2758,12 @@ async function startHandieConversation() {
       signedUrl: token.signed_url,
       connectionType: 'websocket',
       onConnect: () => {
-        if (handieSessionId === sessionId) setHandieState(true, 'Livi activa');
+        if (handieSessionId === sessionId) {
+          setHandieState(true, 'Livi activa');
+          // El SDK puede resolver la conexión antes de emitir audio; enviar
+          // una señal de inicio evita que el agente quede esperando silencio.
+          void saveHandieVoiceEvent('driver', 'Inicio de conversación de Livi', null);
+        }
       },
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       overrides: { tts: { speed: Number(['1','1.15','1.2'].includes(String(preferences.voiceSpeed)) ? preferences.voiceSpeed : '1') } },
