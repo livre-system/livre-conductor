@@ -2683,6 +2683,8 @@ let handieConversation = null;
 let handieStarting = false;
 let handieClosingPromise = null;
 let handiePermissionStream = null;
+let handieUserClosing = false;
+let handieReconnectTimer = null;
 function setHandieState(active, text) {
   const button = $('handieButton');
   const state = $('handieState');
@@ -2713,6 +2715,8 @@ async function closeHandieSession(sessionId) {
 }
 async function endHandieConversation() {
   if (handieClosingPromise) return handieClosingPromise;
+  handieUserClosing = true;
+  window.clearTimeout(handieReconnectTimer);
   const conversation = handieConversation;
   const sessionId = handieSessionId;
   handieConversation = null;
@@ -2734,6 +2738,7 @@ async function startHandieConversation() {
   if (handieClosingPromise) await handieClosingPromise;
   if (handieStarting || handieConversation) return;
   handieStarting = true;
+  handieUserClosing = false;
   setHandieState(false, 'Solicitando micrófono…');
   try {
     if (!DEMO) {
@@ -2802,11 +2807,14 @@ async function startHandieConversation() {
         if (status === 'disconnected') setHandieState(false, 'Livi inactiva');
       },
       onDisconnect: () => {
-        void closeHandieSession(sessionId);
-        if (handieSessionId !== sessionId) return;
+        if (handieSessionId !== sessionId || handieUserClosing) return;
+        diagLog('handie_voice_disconnected', { reconnecting: true });
+        setHandieState(false, 'Reconectando Livi…');
         handieConversation = null;
-        handieSessionId = null;
-        setHandieState(false, 'Livi inactiva');
+        window.clearTimeout(handieReconnectTimer);
+        handieReconnectTimer = window.setTimeout(() => {
+          if (handieSessionId === sessionId && !handieUserClosing) void startHandieConversation();
+        }, 1200);
       },
     });
     setHandieState(true, 'Livi activa');
