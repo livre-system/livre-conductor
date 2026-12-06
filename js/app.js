@@ -2811,9 +2811,11 @@ async function startHandieConversation() {
         diagLog('handie_voice_disconnected', { reconnecting: true });
         setHandieState(false, 'Reconectando Livi…');
         handieConversation = null;
+        handieStarting = true;
         window.clearTimeout(handieReconnectTimer);
         handieReconnectTimer = window.setTimeout(() => {
-          if (handieSessionId === sessionId && !handieUserClosing) void startHandieConversation();
+          if (handieSessionId !== sessionId || handieUserClosing) { handieStarting = false; return; }
+          void startHandieConversation();
         }, 1200);
       },
     });
