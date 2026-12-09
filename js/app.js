@@ -1409,10 +1409,12 @@ function startGps() {
     gpsState.provider = 'LOST';
     updateGpsPill();
     gpsProviderErrorMessage(e);
+    // Timeout: reintenta solo, sin que el conductor tenga que hacer nada.
+    if (code === 3) setTimeout(() => { if (gpsState.provider === 'LOST') restartGpsAfterBackground(); }, 8000);
     if (code === 1) {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       watchId = null;
-      showNotice('Permiso de GPS denegado. Habilitalo en el navegador y recargá.');
+      showNotice('Ubicación bloqueada. En Brave: tocá el candado de la barra de direcciones, elegí Ubicación y Permitir. Después recargá la página.');
     }
   };
   navigator.geolocation.getCurrentPosition(onPos, onErr, opts);
