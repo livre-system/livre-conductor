@@ -2008,3 +2008,16 @@ body .notice {
 .livi-fab img { width: 66px; height: 66px; }
 /* Etiqueta de Livi: sin negrita pesada y con marco fino */
 .comms-voice-status { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 4px 9px; border: 1px solid rgba(232,0,61,.45); border-radius: 999px; background: rgba(8,12,18,.88); max-width: 150px; }
+
+/* ── Tarjeta del viaje: queda arriba de todo y con botones claros ── */
+.sheet.alert-mode { z-index: 60 !important; }
+/* Mientras hay un viaje para aceptar, los botones flotantes de Livi y chat no tapan la tarjeta */
+body:has(.sheet.alert-mode) .driver-comms { display: none !important; }
+.sheet.alert-mode .alert-actions { display: grid !important; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+.sheet.alert-mode .alert-actions button { min-height: 84px !important; font-size: 19px !important; font-weight: 800 !important; border-radius: 16px !important; }
+.sheet.alert-mode .btn-reject { border: 2px solid var(--red) !important; color: var(--red) !important; background: transparent !important; }
+
+/* Modo claro: la barra superior también es blanca */
+body[data-theme="light"] .topbar { background: #ffffff !important; border-bottom: 1px solid #e3e7ec !important; }
+body[data-theme="light"] .topbar .header-icon-button,
+body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { background: #f1f3f6 !important; color: #111 !important; border: 1px solid #d9dee3 !important; }
