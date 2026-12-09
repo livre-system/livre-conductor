@@ -1446,6 +1446,10 @@ function gpsProviderErrorMessage(error) {
     : code === 3 ? 'Brave agotó el tiempo buscando GPS.'
     : 'Brave no entregó una posición GPS.';
   diagLog('gps_provider_error_visible', { code, message: String(error?.message || '').slice(0, 120) });
+  // Se avisa como máximo una vez cada 3 minutos; si no, el aviso parpadea y mueve la tarjeta del viaje.
+  const now = Date.now();
+  if (now - (window._lastGpsNoticeAt || 0) < 180000) return;
+  window._lastGpsNoticeAt = now;
   showNotice(`${text} Código GPS: ${Number.isFinite(code) ? code : 'sin código'}`);
 }
 
@@ -2709,7 +2713,9 @@ function setHandieState(active, text) {
 }
 async function ensureHandieSession() {
   if (handieSessionId || DEMO) return handieSessionId;
-  const response = await fetch(`${API}/mobility/driver/handie`, { method: 'POST', headers: h(), body: JSON.stringify({ trip_id: commsTripId() ? Number(commsTripId()) : null }) });
+  // Solo se asocia un viaje activo del conductor; un viaje terminado o solo ofrecido devuelve 404.
+  const activeTrip = selected && ['assigned', 'arriving', 'in_progress'].includes(String(selected.status)) ? Number(selected.id) : null;
+  const response = await fetch(`${API}/mobility/driver/handie`, { method: 'POST', headers: h(), body: JSON.stringify({ trip_id: activeTrip }) });
   if (!response.ok) throw Error('No se pudo abrir la sesión de Livi');
   handieSessionId = (await response.json()).id;
   return handieSessionId;

@@ -812,7 +812,7 @@ button, input, select { touch-action: manipulation; }
   gap: 10px;
 }
 .btn-accept {
-  min-height: 66px;
+  min-height: 74px;
   background: var(--passenger-pink) !important;
   color: #fff !important;
   font-size: 15px;
@@ -824,7 +824,7 @@ button, input, select { touch-action: manipulation; }
 .btn-accept:hover  { filter: brightness(1.08); }
 .btn-accept:active { transform: scale(.97); }
 .btn-reject {
-  min-height: 66px;
+  min-height: 74px;
   background: var(--surface2);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -1976,3 +1976,6 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 #sheet.active-mode { border-top: 3px solid #35d0b0; }
 #appView::after { content: none; }
 @media (max-width: 759px) { #sheet.empty-state .operational-panel { left: 10px !important; right: 10px !important; bottom: max(10px,env(safe-area-inset-bottom)) !important; width: auto !important; } }
+
+/* Botones de aceptar y declinar del viaje: más grandes y firmes */
+.btn-accept, .btn-reject { font-size: 17px; letter-spacing: .02em; }
