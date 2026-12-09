@@ -441,18 +441,23 @@ function loadPreferences() {
   if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; }
 }
 function savePreferences() { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); }
-// Muestra "Calle número, Localidad" en vez de la dirección completa de geocoding.
+// Dirección corta para mostrar: "Calle número, Localidad, Provincia". No cambia el dato guardado.
 function shortAddress(address) {
   const raw = String(address || '').replace(/,\s*Argentina$/i, '').trim();
   if (!raw) return '';
   const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
-  const isNumber = s => /^\d+[a-zA-Z]?$/.test(s);
-  const isNoise = s => /^(B\d{4}\w*|Buenos Aires|Partido de .*|Cuartel .*|Centro .*|Barrio .*)$/i.test(s);
+  const isNumber = x => /^\d+[a-zA-Z]?$/.test(x);
+  const isPostal = x => /^([A-Z]?\d{4}[A-Z]{0,3}|[A-Z]\d{4}[A-Z]{3})$/i.test(x);
+  const isNoise = x => /^(Centro .*|Cuartel .*|Barrio .*|Partido de .*|Municipio .*)$/i.test(x) || isPostal(x);
   let street = parts[0] || raw;
   if (isNumber(parts[0]) && parts[1]) street = `${parts[1]} ${parts[0]}`;
   else if (parts[1] && isNumber(parts[1])) street = `${parts[0]} ${parts[1]}`;
-  const city = parts.slice(1).find(p => !isNumber(p) && !isNoise(p) && p !== street.split(' ').slice(0, -1).join(' ')) || '';
-  return city ? `${street}, ${city.replace(/^Partido de\s+/i, '')}` : street;
+  const streetName = street.split(' ').slice(0, -1).join(' ');
+  const rest = parts.filter(x => x !== street && x !== streetName && !isNumber(x) && !isPostal(x) && !/^Argentina$/i.test(x));
+  const partido = parts.find(x => /^Partido de /i.test(x));
+  const city = rest.find(x => !isNoise(x) && !/^Buenos Aires$/i.test(x)) || (partido ? partido.replace(/^Partido de\s+/i, '') : '');
+  const province = rest.find(x => /^Buenos Aires$/i.test(x)) || (rest.length ? rest[rest.length - 1] : '');
+  return [street, city, province && province !== city ? province : ''].filter(Boolean).join(', ');
 }
 function toggleTheme() { preferences.theme = preferences.theme === 'light' ? 'dark' : 'light'; savePreferences(); loadPreferences(); }
 let activeModal = null;
@@ -767,7 +772,7 @@ function render() {
     <div class="active-trip">
       ${statusHtml}
       <div class="active-compact-summary" aria-label="Resumen del viaje activo">
-        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(activeAddress || 'No informado')}</span>
+        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}</span>
         ${!isCompleted ? driverFareHtml(t).replace('class="fare-row"', 'class="active-compact-fare"') : ''}
       </div>
 
@@ -1644,7 +1649,7 @@ function renderRouteGuidance() {
     </div>`;
   panel.querySelector('.route-guidance-kicker').textContent = pickup ? 'IR A BUSCAR' : 'TRASLADO EN CURSO';
   panel.querySelector('.route-guidance-title').textContent = pickup ? 'Ruta al pasajero' : 'Ruta al destino';
-  panel.querySelector('.route-guidance-address').textContent = address || 'Destino del viaje';
+  panel.querySelector('.route-guidance-address').textContent = shortAddress(address) || 'Destino del viaje';
   panel.querySelector('.route-guidance-distance').textContent = formatRouteDistance(routeSummary.distance_km);
   panel.querySelector('.route-guidance-duration').textContent = formatRouteDuration(routeSummary.duration_min);
 }
