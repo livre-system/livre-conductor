@@ -731,6 +731,7 @@ function render() {
         </div>
         ${driverFareHtml(t)}
 
+        ${tripKmRowHtml(t)}
         <div class="alert-actions">
           ${scheduledAccepted
             ? '<button class="btn-accept" disabled>✓ VIAJE ACEPTADO</button><button class="btn-primary green" onclick="startScheduledTrip()">→ SALIR HACIA EL ORIGEN</button>'
@@ -2095,6 +2096,25 @@ async function loadOtherDrivers() {
 /* ══════════════════════════════════════════════════════════════
    NOTIFICACIÓN DE VIAJE NUEVO
 ══════════════════════════════════════════════════════════════ */
+// Distancia en línea recta (aprox.) entre dos puntos, en km.
+function kmBetween(a, b) {
+  if (!a || !b || [a.lat ?? a.latitude, a.lng ?? a.longitude, b.lat ?? b.latitude, b.lng ?? b.longitude].some(v => !Number.isFinite(Number(v)))) return null;
+  const lat1 = Number(a.lat ?? a.latitude), lng1 = Number(a.lng ?? a.longitude);
+  const lat2 = Number(b.lat ?? b.latitude), lng2 = Number(b.lng ?? b.longitude);
+  const rad = x => x * Math.PI / 180;
+  const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// Fila de kilómetros en la tarjeta del viaje: hasta el pasajero y del origen al destino.
+function tripKmRowHtml(t) {
+  const origin = { latitude: t.origin_latitude, longitude: t.origin_longitude };
+  const destination = { latitude: t.destination_latitude, longitude: t.destination_longitude };
+  const toPickup = kmBetween(lastAcceptedGpsPosition, origin);
+  const trip = kmBetween(origin, destination);
+  if (toPickup == null && trip == null) return '';
+  const fmt = km => km == null ? '—' : (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`);
+  return `<div class="trip-km-row"><span>Hasta el pasajero <b>${fmt(toPickup)}</b></span><span>Viaje <b>${fmt(trip)}</b></span></div>`;
+}
 function announceNewTrip(t) {
   stopTripAlert();
   document.getElementById("tripNoticeOverlay")?.remove();
