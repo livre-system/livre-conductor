@@ -136,7 +136,8 @@ let traceRequestSequence = 0;
 let overviewResetTimer = null;
 let currentDriverUserId = '';
 const announcedTripIds = new Set();
-const rejectedTripIds = new Set(JSON.parse(localStorage.getItem('livre_driver_rejected_trips') || '[]'));
+// Los rechazos viven solo en esta sesión: al recargar, una oferta sin aceptar vuelve a aparecer.
+const rejectedTripIds = new Set();
 // Viajes programados ya aceptados (assigned) en los que el conductor tocó «Salir».
 const ENROUTE_TRIPS_KEY = 'livre_driver_enroute_trips';
 const enRouteTripIds = new Set((() => {
@@ -893,8 +894,18 @@ async function rejectTrip() {
   }
 }
 
+let dismissArmedUntil = 0;
 function dismissTrip() {
   if (!selected) return;
+  // Doble toque para no aceptar: evita que un toque accidental descarte el viaje.
+  if (Date.now() > dismissArmedUntil) {
+    dismissArmedUntil = Date.now() + 3000;
+    const btn = document.querySelector('.alert-actions .btn-reject');
+    if (btn) btn.textContent = 'Tocá otra vez para confirmar';
+    setTimeout(() => { if (Date.now() >= dismissArmedUntil) render(); }, 3100);
+    return;
+  }
+  dismissArmedUntil = 0;
   stopTripAlert();
   const dismissedId = rememberRejectedTrip(selected.id);
   trips = trips.filter(t => String(t.id) !== dismissedId);
