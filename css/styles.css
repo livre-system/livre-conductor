@@ -1999,3 +1999,12 @@ body .notice {
 .gps-led.is-on { background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,.8); }
 .gps-led.is-off { background: #e8003d; box-shadow: 0 0 8px rgba(232,0,61,.7); }
 .gps-led.is-unknown { background: #8f98a3; }
+
+/* Estados del conductor: mismo tamaño y más legibles para todo tipo de usuario */
+.operational-panel-button { min-height: 58px; padding: 10px 6px; font-size: 14px; font-weight: 700; border-radius: 14px; }
+.operational-panel-buttons { gap: 10px; }
+/* Livi siempre más grande que los estados */
+.livi-fab { width: 74px; min-width: 74px; height: 74px; }
+.livi-fab img { width: 66px; height: 66px; }
+/* Etiqueta de Livi: sin negrita pesada y con marco fino */
+.comms-voice-status { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 4px 9px; border: 1px solid rgba(232,0,61,.45); border-radius: 999px; background: rgba(8,12,18,.88); max-width: 150px; }
