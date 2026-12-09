@@ -168,7 +168,7 @@ let authMode    = 'login';
 let operationalStatus = 'available';
 let currentDriverSnapshot = null;
 const PREFS_KEY = 'livre_driver_preferences';
-const DEFAULT_PREFS = { theme: 'dark', tone: 'car_horn', volume: 70, fontScale: '16', voiceSpeed: '1' };
+const DEFAULT_PREFS = { theme: 'light', tone: 'car_horn', volume: 70, fontScale: '16', voiceSpeed: '1' };
 let preferences = { ...DEFAULT_PREFS };
 
 const OPERATIONAL_STATUS_LABELS = {

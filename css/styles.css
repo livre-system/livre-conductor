@@ -1979,3 +1979,14 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 
 /* Botones de aceptar y declinar del viaje: más grandes y firmes */
 .btn-accept, .btn-reject { font-size: 17px; letter-spacing: .02em; }
+
+/* Avisos flotantes: no ocupan lugar dentro de la tarjeta del viaje, así no la mueven. */
+body .notice {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: auto !important;
+  z-index: 60 !important;
+  margin: 0 !important;
+}
