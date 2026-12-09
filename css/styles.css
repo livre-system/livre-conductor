@@ -2021,3 +2021,7 @@ body:has(.sheet.alert-mode) .driver-comms { display: none !important; }
 body[data-theme="light"] .topbar { background: #ffffff !important; border-bottom: 1px solid #e3e7ec !important; }
 body[data-theme="light"] .topbar .header-icon-button,
 body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { background: #f1f3f6 !important; color: #111 !important; border: 1px solid #d9dee3 !important; }
+/* Botones del viaje un poco más chicos, pero firmes */
+.sheet.alert-mode .alert-actions button { min-height: 68px !important; font-size: 17px !important; }
+/* El aviso de viaje nuevo se muestra arriba, nunca dentro de la tarjeta */
+.sheet.alert-mode ~ .notice, body .sheet.alert-mode .notice { position: fixed !important; top: calc(env(safe-area-inset-top, 0px) + 8px) !important; }

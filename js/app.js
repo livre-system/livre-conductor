@@ -2110,7 +2110,7 @@ function announceNewTrip(t) {
   }
   diagLog('trip_announce_start');
   announcedTripIds.add(id);
-  showNotice(`Nuevo viaje disponible: ${t.origin || 'origen'} → ${t.destination || 'destino'}`);
+  showNotice('Nuevo viaje disponible');
   const fallback = () => window.AndroidGps?.notifyTripFallback?.(
     id, t.origin || '', t.destination || '', preferences.tone);
   startTripAlert(id, fallback);
