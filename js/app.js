@@ -1473,12 +1473,14 @@ function updateGpsPill() {
   const at = window._lastGpsSentAt
     ? new Date(window._lastGpsSentAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : '';
-  const active = gpsState.provider === 'ACTIVE' && gpsState.backend !== 'OFFLINE';
-  const known = Boolean(window._lastGpsSentAt);
-  led.classList.toggle('is-on', known && active);
-  led.classList.toggle('is-off', known && !active);
-  led.classList.toggle('is-unknown', !known);
-  led.title = known ? `GPS ${active ? 'activo' : 'apagado'} · último envío ${at}` : 'GPS: sin datos';
+  // Verde: el GPS da posición. Rojo: perdido, denegado o detenido. Gris: todavía arranca.
+  const provider = gpsState.provider;
+  const on = provider === 'ACTIVE' && gpsState.backend !== 'OFFLINE';
+  const off = provider === 'LOST' || provider === 'STOPPED';
+  led.classList.toggle('is-on', on);
+  led.classList.toggle('is-off', off);
+  led.classList.toggle('is-unknown', !on && !off);
+  led.title = on ? `GPS activo · último envío ${at}` : off ? 'GPS apagado o sin señal' : 'GPS: arrancando';
 }
 
 /* ══════════════════════════════════════════════════════════════
