@@ -250,7 +250,7 @@ const esc = v  => String(v || '').replace(/[&<>"']/g,
   c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
 
 // Avisos informativos (GPS, conexión, nuevos viajes) no se muestran: quedan en el diagnóstico.
-const QUIET_NOTICE = /GPS|ubicaci|Brave|Sin conexi|Nuevo viaje|Reconectando|Livi/i;
+const QUIET_NOTICE = /GPS|ubicaci|Brave|Sin conexi|Nuevo viaje|Reconectando|Livi|ruta|trazar/i;
 function showNotice(msg) {
   if (QUIET_NOTICE.test(String(msg || ''))) { diagLog('notice_quiet', { msg: String(msg).slice(0, 80) }); return; }
   const el = $('notice');
@@ -263,8 +263,6 @@ function showNotice(msg) {
 function clearNotice() { $('notice')?.classList.add('hidden'); }
 
 function showTripNotice(msg) {
-  // Sin avisos flotantes: las notificaciones quedan en la campanita.
-  if (msg !== undefined) return;
   const existing = $('tripNoticeOverlay');
   if (existing) existing.remove();
   const overlay = document.createElement('div');
@@ -1063,7 +1061,9 @@ async function loadTrips() {
     if (requestEpoch !== authEpoch || requestToken !== token) return false;
     const visibleTrips = nextTrips.filter(t => DRIVER_CARD_STATUSES.includes(t.status) && !rejectedTripIds.has(String(t.id)));
     const selectedStillPresent = selected && visibleTrips.some(t => String(t.id) === String(selected.id));
-    const selectedCancelled = selected && nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
+    // Cancelado desde el dashboard: el backend deja de listarlo. Si el viaje activo desaparece, se trata como cancelado.
+    const selectedMissing = selected && isActiveTrip(selected) && !nextTrips.some(t => String(t.id) === String(selected.id));
+    const selectedCancelled = selected && (selectedMissing || nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled'));
     if (selectedCancelled) {
       stopTripAlert();
       openCancellationPopup('Viaje cancelado', 'El pasajero canceló el viaje.');
