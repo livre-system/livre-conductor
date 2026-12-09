@@ -1467,15 +1467,18 @@ function gpsProviderErrorMessage(error) {
 }
 
 function updateGpsPill() {
-  // Línea de estado visible: si el GPS está activo y cuándo fue el último envío.
-  const el = document.getElementById('gpsStatusLine');
-  if (!el) return;
+  // LED junto al botón Actualizar: verde = ubicación activa, rojo = apagada, gris = sin datos.
+  const led = document.getElementById('gpsLed');
+  if (!led) return;
   const at = window._lastGpsSentAt
     ? new Date(window._lastGpsSentAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    : '—';
+    : '';
   const active = gpsState.provider === 'ACTIVE' && gpsState.backend !== 'OFFLINE';
-  el.textContent = `GPS ${active ? 'activo' : 'sin señal'} · último envío ${at}`;
-  el.classList.toggle('is-off', !active);
+  const known = Boolean(window._lastGpsSentAt);
+  led.classList.toggle('is-on', known && active);
+  led.classList.toggle('is-off', known && !active);
+  led.classList.toggle('is-unknown', !known);
+  led.title = known ? `GPS ${active ? 'activo' : 'apagado'} · último envío ${at}` : 'GPS: sin datos';
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2450,12 +2453,6 @@ window.addEventListener('online', handleNetworkOnline);
 window.addEventListener('offline', handleNetworkOffline);
 
 function openApp() {
-  if (!document.getElementById('gpsStatusLine')) {
-    const line = document.createElement('div');
-    line.id = 'gpsStatusLine';
-    line.className = 'gps-status-line';
-    document.getElementById('appView')?.prepend(line);
-  }
   const claims = tokenClaims();
   currentDriverUserId = String(claims.sub || '');
   ownTracePoints = [];
