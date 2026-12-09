@@ -1085,7 +1085,7 @@ async function loadTrips() {
     if (selected && isActiveTrip(selected)) clearOtherDrivers();
     else void loadOtherDrivers();
     // Sin viaje activo no debe quedar ninguna ruta de un viaje anterior en el mapa.
-    if (!selected || !isActiveTrip(selected)) clearTripRoute();
+    if (!selected || !['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) clearTripRoute();
     if (selected) {
       void loadTripTrace();
       if (tripUsesMapRoute(selected.status)) {
