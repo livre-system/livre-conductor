@@ -1382,6 +1382,7 @@ function startGps() {
   if (watchId !== null) { diagLog('gps_start_skipped', { reason: 'watcher_active' }); return; }
   diagLog('gps_start');
   gpsState.provider = 'STARTING';
+  window._gpsStartingAt = Date.now();
   gpsState.backend = 'UNKNOWN';
   updateGpsPill();
   if (!navigator.geolocation) {
@@ -1468,6 +1469,7 @@ function gpsProviderErrorMessage(error) {
   showNotice(`${text} Código GPS: ${Number.isFinite(code) ? code : 'sin código'}`);
 }
 
+setInterval(() => updateGpsPill(), 3000);
 function updateGpsPill() {
   // LED junto al botón Actualizar: verde = ubicación activa, rojo = apagada, gris = sin datos.
   const led = document.getElementById('gpsLed');
@@ -1478,7 +1480,9 @@ function updateGpsPill() {
   // Verde: el GPS da posición. Rojo: perdido, denegado o detenido. Gris: todavía arranca.
   const provider = gpsState.provider;
   const on = provider === 'ACTIVE' && gpsState.backend !== 'OFFLINE';
-  const off = provider === 'LOST' || provider === 'STOPPED';
+  // Si el navegador no responde en 12 s, el LED pasa a rojo en vez de quedar gris.
+  const stuck = provider === 'STARTING' && Date.now() - (window._gpsStartingAt || 0) > 12000;
+  const off = provider === 'LOST' || provider === 'STOPPED' || stuck;
   led.classList.toggle('is-on', on);
   led.classList.toggle('is-off', off);
   led.classList.toggle('is-unknown', !on && !off);
