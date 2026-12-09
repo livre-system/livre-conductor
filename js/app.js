@@ -226,6 +226,8 @@ function demoStartGps() {
   setMapMarker(lat, lng);
   gpsState.provider = 'ACTIVE';
   gpsState.backend = 'SYNCED';
+    window._lastGpsSentAt = Date.now();
+    updateGpsPill();
   updateGpsPill();
   let tick = 0;
   const demoGpsInterval = setInterval(() => {
@@ -1247,6 +1249,8 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
   // ── DEMO ────────────────────────────────────────────────────
   if (DEMO) {
     gpsState.backend = 'SYNCED';
+    window._lastGpsSentAt = Date.now();
+    updateGpsPill();
     updateGpsPill();
     diagLog('gps_send_end', { durationMs: Math.round(performance.now() - startedAt), endpoint: 'demo', result: 'ok' });
     return;
@@ -1276,6 +1280,8 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
     }
     if (gpsTrip && tripUsesMapRoute(gpsTrip.status)) scheduleRouteRefresh();
     gpsState.backend = 'SYNCED';
+    window._lastGpsSentAt = Date.now();
+    updateGpsPill();
     updateGpsPill();
     clearPendingGpsLocation(lat, lng);
     diagLog('gps_send_end', { durationMs: Math.round(performance.now() - startedAt), result: 'ok' });
@@ -1461,7 +1467,15 @@ function gpsProviderErrorMessage(error) {
 }
 
 function updateGpsPill() {
-  // Estado conservado para diagnóstico.
+  // Línea de estado visible: si el GPS está activo y cuándo fue el último envío.
+  const el = document.getElementById('gpsStatusLine');
+  if (!el) return;
+  const at = window._lastGpsSentAt
+    ? new Date(window._lastGpsSentAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '—';
+  const active = gpsState.provider === 'ACTIVE' && gpsState.backend !== 'OFFLINE';
+  el.textContent = `GPS ${active ? 'activo' : 'sin señal'} · último envío ${at}`;
+  el.classList.toggle('is-off', !active);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2436,6 +2450,12 @@ window.addEventListener('online', handleNetworkOnline);
 window.addEventListener('offline', handleNetworkOffline);
 
 function openApp() {
+  if (!document.getElementById('gpsStatusLine')) {
+    const line = document.createElement('div');
+    line.id = 'gpsStatusLine';
+    line.className = 'gps-status-line';
+    document.getElementById('appView')?.prepend(line);
+  }
   const claims = tokenClaims();
   currentDriverUserId = String(claims.sub || '');
   ownTracePoints = [];

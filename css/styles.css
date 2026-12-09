@@ -1990,3 +1990,10 @@ body .notice {
   z-index: 60 !important;
   margin: 0 !important;
 }
+
+/* Acciones del viaje siempre visibles y fijas abajo de la tarjeta */
+.alert-actions { position: sticky; bottom: 0; z-index: 5; background: inherit; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+.alert-actions button { min-height: 74px; }
+/* Línea de estado del GPS */
+.gps-status-line { font-size: 12px; padding: 4px 10px; color: #1f8a4c; font-weight: 600; }
+.gps-status-line.is-off { color: #e8003d; }
