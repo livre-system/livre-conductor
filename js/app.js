@@ -248,9 +248,14 @@ const h  = ()  => ({
 const esc = v  => String(v || '').replace(/[&<>"']/g,
   c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
 
+// Avisos informativos (GPS, conexión, nuevos viajes) no se muestran: quedan en el diagnóstico.
+const QUIET_NOTICE = /GPS|ubicaci|Brave|Sin conexi|Nuevo viaje|Reconectando|Livi/i;
 function showNotice(msg) {
+  if (QUIET_NOTICE.test(String(msg || ''))) { diagLog('notice_quiet', { msg: String(msg).slice(0, 80) }); return; }
   const el = $('notice');
   if (!el) return;
+  // Se saca de la tarjeta: dentro de ella, un aviso fijo se movía con la tarjeta.
+  if (el.parentElement !== document.body) document.body.appendChild(el);
   el.textContent = msg;
   el.classList.remove('hidden');
 }
