@@ -2932,6 +2932,7 @@ $('settingsClose').onclick = () => setModalOpen('settingsModal', false);
 $('settingsModal').onclick = e => { if (e.target.id === 'settingsModal') setModalOpen('settingsModal', false); };
 $('tonePreview').onclick = () => { unlockAlertAudio(); beep(); };
 $('arrivalTone').onchange = e => { preferences.tone = e.target.value; alertAudioUnlocked = false; alertAudioUnlockPromise = null; alertAudio = null; savePreferences(); void unlockAlertAudio(); };
+$('themeSelect').onchange = e => { preferences.theme = e.target.value === 'light' ? 'light' : 'dark'; savePreferences(); loadPreferences(); };
 $('volumeRange').oninput = e => { preferences.volume = Number(e.target.value); if (alertAudio) alertAudio.volume = preferences.volume / 100; $('volumeValue').textContent = `${preferences.volume}%`; savePreferences(); };
 $('fontScaleRange').oninput = e => { preferences.fontScale = String(Number(e.target.value)); $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; savePreferences(); loadPreferences(); };
 
