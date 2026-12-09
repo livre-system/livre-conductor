@@ -2783,7 +2783,6 @@ async function startHandieConversation() {
           void saveHandieVoiceEvent('driver', 'Inicio de conversación de Livi', null);
         }
       },
-      ...(handieSpeedOverrideOff ? {} : { overrides: { tts: { speed: Number(preferences.voiceSpeed) || 1 } } }),
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
