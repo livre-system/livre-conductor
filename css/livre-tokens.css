@@ -6,10 +6,10 @@
   --livre-ink: #101820;
   --livre-muted: #8b8d96;
   --livre-line: #24262d;
-  --livre-radius-sm: 10px;
-  --livre-radius-md: 16px;
+  --livre-radius-sm: 8px;
+  --livre-radius-md: 12px;
   --livre-radius-lg: 24px;
-  --livre-control-h: 44px;
+  --livre-control-h: 42px;
   --livre-focus-ring: 0 0 0 3px rgba(232,0,61,.28);
   --livre-shadow-sm: 0 2px 8px rgba(0,0,0,.12);
   --livre-shadow-md: 0 10px 30px rgba(0,0,0,.22);

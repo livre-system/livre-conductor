@@ -9,7 +9,7 @@
   --passenger-pink: #e8003d;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
   --suite-shadow: 0 10px 30px rgba(15, 25, 35, .12);
-  --suite-focus: #087f83;
+  --suite-focus: #e8003d;
 }
 body { font-family: var(--suite-font); }
 .topbar {
@@ -1911,10 +1911,10 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 .active-trip .active-status,
 .active-trip .active-status.amber {
   background: #e4f8f3 !important;
-  border-color: #087f83 !important;
+  border-color: #e8003d !important;
 }
 .active-trip .active-status-text,
-.active-trip .active-status.amber .active-status-text { color: #087f83 !important; }
+.active-trip .active-status.amber .active-status-text { color: #e8003d !important; }
 .active-trip .active-status-dot,
 .active-trip .active-status.amber .active-status-dot {
   background: #35d0b0 !important;
