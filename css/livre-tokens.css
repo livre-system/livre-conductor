@@ -1,8 +1,8 @@
 :root {
   --livre-red: #e8003d;
   --livre-red-dark: #c2002f;
-  --livre-teal: #087f83;
-  --livre-teal-dark: #076e72;
+  --livre-teal: #e8003d;
+  --livre-teal-dark: #c2002f;
   --livre-ink: #101820;
   --livre-muted: #8b8d96;
   --livre-line: #24262d;
@@ -10,7 +10,7 @@
   --livre-radius-md: 16px;
   --livre-radius-lg: 24px;
   --livre-control-h: 44px;
-  --livre-focus-ring: 0 0 0 3px rgba(8,127,131,.28);
+  --livre-focus-ring: 0 0 0 3px rgba(232,0,61,.28);
   --livre-shadow-sm: 0 2px 8px rgba(0,0,0,.12);
   --livre-shadow-md: 0 10px 30px rgba(0,0,0,.22);
   --livre-font: Inter, ui-sans-serif, system-ui, sans-serif;

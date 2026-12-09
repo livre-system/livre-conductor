@@ -438,7 +438,7 @@ function loadPreferences() {
   if ($('themeSelect')) $('themeSelect').value = preferences.theme;
   if ($('arrivalTone')) $('arrivalTone').value = preferences.tone;
   if ($('volumeRange')) { $('volumeRange').value = preferences.volume; $('volumeValue').textContent = `${preferences.volume}%`; }
-  if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${preferences.fontScale}px`; }
+  if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; }
 }
 function savePreferences() { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); }
 // Muestra "Calle número, Localidad" en vez de la dirección completa de geocoding.
@@ -2903,7 +2903,7 @@ $('settingsModal').onclick = e => { if (e.target.id === 'settingsModal') setModa
 $('tonePreview').onclick = () => { unlockAlertAudio(); beep(); };
 $('arrivalTone').onchange = e => { preferences.tone = e.target.value; alertAudioUnlocked = false; alertAudioUnlockPromise = null; alertAudio = null; savePreferences(); void unlockAlertAudio(); };
 $('volumeRange').oninput = e => { preferences.volume = Number(e.target.value); if (alertAudio) alertAudio.volume = preferences.volume / 100; $('volumeValue').textContent = `${preferences.volume}%`; savePreferences(); };
-$('fontScaleRange').oninput = e => { preferences.fontScale = String(Number(e.target.value)); $('fontScaleValue').textContent = `${preferences.fontScale}px`; savePreferences(); loadPreferences(); };
+$('fontScaleRange').oninput = e => { preferences.fontScale = String(Number(e.target.value)); $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; savePreferences(); loadPreferences(); };
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeActiveModal();
