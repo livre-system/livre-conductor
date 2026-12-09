@@ -2028,3 +2028,11 @@ body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { ba
 /* Kilómetros de la tarjeta del viaje */
 .trip-km-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; margin: 8px 0; border-radius: 12px; background: rgba(232,0,61,.08); font-size: 13px; font-weight: 600; }
 .trip-km-row b { font-weight: 800; color: var(--red); margin-left: 4px; }
+
+/* Tarjeta del viaje: más ancha y con textos legibles */
+.sheet.alert-mode .alert-card, .sheet.alert-mode { max-width: 560px; margin: 0 auto; }
+.sheet.alert-mode .stop-address { font-size: 17px !important; line-height: 1.3; }
+.sheet.alert-mode .stop-label { font-size: 12px !important; }
+.sheet.alert-mode .fare-label, .sheet.alert-mode .fare-value { font-size: 17px !important; }
+.sheet.alert-mode .alert-badge { margin-bottom: 14px !important; }
+.sheet.alert-mode h2, .sheet.alert-mode .alert-title { margin-top: 4px; }

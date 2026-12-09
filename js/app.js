@@ -263,6 +263,8 @@ function showNotice(msg) {
 function clearNotice() { $('notice')?.classList.add('hidden'); }
 
 function showTripNotice(msg) {
+  // Sin avisos flotantes: las notificaciones quedan en la campanita.
+  if (msg !== undefined) return;
   const existing = $('tripNoticeOverlay');
   if (existing) existing.remove();
   const overlay = document.createElement('div');
@@ -2123,13 +2125,14 @@ function kmBetween(a, b) {
 }
 // Fila de kilómetros en la tarjeta del viaje: hasta el pasajero y del origen al destino.
 function tripKmRowHtml(t) {
-  const origin = { latitude: t.origin_latitude, longitude: t.origin_longitude };
-  const destination = { latitude: t.destination_latitude, longitude: t.destination_longitude };
-  const toPickup = kmBetween(lastAcceptedGpsPosition, origin);
-  const trip = kmBetween(origin, destination);
-  if (toPickup == null && trip == null) return '';
-  const fmt = km => km == null ? '—' : (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`);
-  return `<div class="trip-km-row"><span>Hasta el pasajero <b>${fmt(toPickup)}</b></span><span>Viaje <b>${fmt(trip)}</b></span></div>`;
+  // Solo el recorrido del viaje (origen → destino). Si no hay coordenadas válidas, no se muestra.
+  const trip = kmBetween(
+    { latitude: t.origin_latitude, longitude: t.origin_longitude },
+    { latitude: t.destination_latitude, longitude: t.destination_longitude },
+  );
+  if (trip == null || trip <= 0.05 || trip > 1500) return '';
+  const label = trip < 10 ? trip.toFixed(1).replace('.', ',') : String(Math.round(trip));
+  return `<div class="trip-km-row"><span>Recorrido del viaje</span><b>${label} km</b></div>`;
 }
 function announceNewTrip(t) {
   stopTripAlert();
