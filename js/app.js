@@ -2693,6 +2693,8 @@ async function sendPassengerMessage(event) {
 }
 let handieSessionId = null;
 let handieConversation = null;
+let handieSpeedOverrideOff = false;
+let handieReconnectAttempts = 0;
 let handieStarting = false;
 let handieClosingPromise = null;
 let handiePermissionStream = null;
@@ -2729,6 +2731,8 @@ async function closeHandieSession(sessionId) {
 async function endHandieConversation() {
   if (handieClosingPromise) return handieClosingPromise;
   handieUserClosing = true;
+  handieSpeedOverrideOff = false;
+  handieReconnectAttempts = 0;
   window.clearTimeout(handieReconnectTimer);
   const conversation = handieConversation;
   const sessionId = handieSessionId;
@@ -2772,13 +2776,14 @@ async function startHandieConversation() {
       connectionType: 'websocket',
       onConnect: () => {
         if (handieSessionId === sessionId) {
+          handieReconnectAttempts = 0;
           setHandieState(true, 'Livi activa');
           // El SDK puede resolver la conexión antes de emitir audio; enviar
           // una señal de inicio evita que el agente quede esperando silencio.
           void saveHandieVoiceEvent('driver', 'Inicio de conversación de Livi', null);
         }
       },
-      overrides: { tts: { speed: Number(preferences.voiceSpeed) || 1 } },
+      ...(handieSpeedOverrideOff ? {} : { overrides: { tts: { speed: Number(preferences.voiceSpeed) || 1 } } }),
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
@@ -2836,6 +2841,14 @@ async function startHandieConversation() {
       onDisconnect: (details) => {
         if (handieSessionId !== sessionId || handieUserClosing) return;
         diagLog('handie_voice_disconnected', { reconnecting: true, reason: String(details?.reason || details?.message || '').slice(0, 160) });
+        handieReconnectAttempts += 1;
+        if (handieReconnectAttempts > 2) {
+          handieConversation = null;
+          setHandieState(false, 'Livi no pudo conectarse. Tocá el botón para reintentar.');
+          return;
+        }
+        // Si el corte viene con el override de velocidad, reintenta sin él.
+        handieSpeedOverrideOff = true;
         setHandieState(false, 'Reconectando Livi…');
         handieConversation = null;
         handieStarting = true;
