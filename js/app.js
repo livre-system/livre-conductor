@@ -441,6 +441,19 @@ function loadPreferences() {
   if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${preferences.fontScale}px`; }
 }
 function savePreferences() { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); }
+// Muestra "Calle número, Localidad" en vez de la dirección completa de geocoding.
+function shortAddress(address) {
+  const raw = String(address || '').replace(/,\s*Argentina$/i, '').trim();
+  if (!raw) return '';
+  const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+  const isNumber = s => /^\d+[a-zA-Z]?$/.test(s);
+  const isNoise = s => /^(B\d{4}\w*|Buenos Aires|Partido de .*|Cuartel .*|Centro .*|Barrio .*)$/i.test(s);
+  let street = parts[0] || raw;
+  if (isNumber(parts[0]) && parts[1]) street = `${parts[1]} ${parts[0]}`;
+  else if (parts[1] && isNumber(parts[1])) street = `${parts[0]} ${parts[1]}`;
+  const city = parts.slice(1).find(p => !isNumber(p) && !isNoise(p) && p !== street.split(' ').slice(0, -1).join(' ')) || '';
+  return city ? `${street}, ${city.replace(/^Partido de\s+/i, '')}` : street;
+}
 function toggleTheme() { preferences.theme = preferences.theme === 'light' ? 'dark' : 'light'; savePreferences(); loadPreferences(); }
 let activeModal = null;
 let modalReturnFocus = null;
@@ -691,7 +704,7 @@ function render() {
             </div>
             <div>
               <div class="stop-label">Origen</div>
-              <div class="stop-address">${esc(t.origin)}</div>
+              <div class="stop-address">${esc(shortAddress(t.origin))}</div>
             </div>
           </div>
           <div class="route-stop">
@@ -700,7 +713,7 @@ function render() {
             </div>
             <div>
               <div class="stop-label">Destino</div>
-              <div class="stop-address">${esc(t.destination)}</div>
+              <div class="stop-address">${esc(shortAddress(t.destination))}</div>
             </div>
           </div>
         </div>
@@ -765,14 +778,14 @@ function render() {
           <span class="trip-row-icon">📍</span>
           <div class="trip-row-text">
             <small>Origen</small>
-            ${esc(t.origin)}
+            ${esc(shortAddress(t.origin))}
           </div>
         </div>
         <div class="trip-row">
           <span class="trip-row-icon">🏁</span>
           <div class="trip-row-text">
             <small>Destino</small>
-            ${esc(t.destination)}
+            ${esc(shortAddress(t.destination))}
           </div>
         </div>
       </div>
@@ -2765,6 +2778,7 @@ async function startHandieConversation() {
           void saveHandieVoiceEvent('driver', 'Inicio de conversación de Livi', null);
         }
       },
+      overrides: { tts: { speed: Number(preferences.voiceSpeed) || 1 } },
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
