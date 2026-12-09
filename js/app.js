@@ -1084,6 +1084,8 @@ async function loadTrips() {
     applyCloudTripLocation(selected);
     if (selected && isActiveTrip(selected)) clearOtherDrivers();
     else void loadOtherDrivers();
+    // Sin viaje activo no debe quedar ninguna ruta de un viaje anterior en el mapa.
+    if (!selected || !isActiveTrip(selected)) clearTripRoute();
     if (selected) {
       void loadTripTrace();
       if (tripUsesMapRoute(selected.status)) {
@@ -2503,7 +2505,12 @@ async function logout() {
 
 function closeCommsModal(id) { $(id)?.classList.add('hidden'); }
 function commsTripId() {
-  if (activeTripId) return String(activeTripId);
+  // Un viaje ya terminado o cancelado no tiene chat ni mensajes activos.
+  if (activeTripId) {
+    const known = trips.find(t => String(t.id) === String(activeTripId));
+    if (!known || ['assigned', 'arriving', 'in_progress'].includes(String(known.status))) return String(activeTripId);
+    activeTripId = null;
+  }
   if (selected && ['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) return String(selected.id);
   return '';
 }
