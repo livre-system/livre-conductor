@@ -453,19 +453,20 @@ function savePreferences() { localStorage.setItem(PREFS_KEY, JSON.stringify(pref
 function shortAddress(address) {
   const raw = String(address || '').replace(/,\s*Argentina$/i, '').trim();
   if (!raw) return '';
-  const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+  const clean = p => p.trim().replace(/^[A-Z]?\d{4}[A-Z]{0,3}\s+/i, '');
+  const parts = raw.split(',').map(clean).filter(Boolean)
+    .filter(p => !/^Provincia de /i.test(p) && !/^Buenos Aires$/i.test(p) && !/^[A-Z]?\d{4}[A-Z]{0,3}$/i.test(p));
+  if (!parts.length) return raw;
   const isNumber = x => /^\d+[a-zA-Z]?$/.test(x);
-  const isPostal = x => /^([A-Z]?\d{4}[A-Z]{0,3}|[A-Z]\d{4}[A-Z]{3})$/i.test(x);
-  const isNoise = x => /^(Centro .*|Cuartel .*|Barrio .*|Partido de .*|Municipio .*)$/i.test(x) || isPostal(x);
-  let street = parts[0] || raw;
+  const isNoise = x => /^(Centro .*|Cuartel .*|Barrio .*|Partido de .*|Municipio .*)$/i.test(x);
+  let street = parts[0];
   if (isNumber(parts[0]) && parts[1]) street = `${parts[1]} ${parts[0]}`;
   else if (parts[1] && isNumber(parts[1])) street = `${parts[0]} ${parts[1]}`;
   const streetName = street.split(' ').slice(0, -1).join(' ');
-  const rest = parts.filter(x => x !== street && x !== streetName && !isNumber(x) && !isPostal(x) && !/^Argentina$/i.test(x));
+  const rest = parts.filter(x => x !== street && x !== streetName && !isNumber(x));
   const partido = parts.find(x => /^Partido de /i.test(x));
-  const city = rest.find(x => !isNoise(x) && !/^Buenos Aires$/i.test(x)) || (partido ? partido.replace(/^Partido de\s+/i, '') : '');
-  const province = rest.find(x => /^Buenos Aires$/i.test(x)) || (rest.length ? rest[rest.length - 1] : '');
-  return [street, city, province && province !== city ? province : ''].filter(Boolean).join(', ');
+  const city = rest.find(x => !isNoise(x)) || (partido ? partido.replace(/^Partido de\s+/i, '') : '');
+  return city ? `${street}, ${city}` : street;
 }
 function toggleTheme() { preferences.theme = preferences.theme === 'light' ? 'dark' : 'light'; savePreferences(); loadPreferences(); }
 let activeModal = null;
