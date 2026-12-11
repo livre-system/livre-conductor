@@ -1243,6 +1243,12 @@ async function changeStatus(status, tripId = selected?.id) {
     if (!r.ok) {
       const errorBody = await r.json().catch(() => null);
       const detail = typeof errorBody?.detail === 'string' ? errorBody.detail : `HTTP ${statusCode}`;
+      // 409 "ya está marcado como llegando": el estado ya quedó aplicado (doble toque), no es un error.
+      if (statusCode === 409 && status === 'arriving' && /ya está marcado como llegando/i.test(detail)) {
+        if (selected && String(selected.id) === normalizedTripId) selected = { ...selected, status: 'arriving' };
+        await loadTrips();
+        return true;
+      }
       if (statusCode === 404 || statusCode === 409) {
         const lostTripId = normalizedTripId;
         if (statusCode === 404) {
