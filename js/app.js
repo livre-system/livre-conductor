@@ -209,21 +209,20 @@ function openTripDetail(t) {
   $('tripDetailModal').setAttribute('aria-hidden', 'false');
 }
 
-async function openTripsHistory() {
-  const modal = $('tripsHistoryModal');
-  modal.classList.remove('hidden');
-  modal.setAttribute('aria-hidden', 'false');
+async function loadTripsHistory() {
   const list = $('tripsHistoryList');
+  const from = $('tripsHistoryFrom')?.value;
+  const to = $('tripsHistoryTo')?.value;
+  if (!from || !to) { list.innerHTML = '<p class="comms-notice">Elegí las dos fechas.</p>'; return; }
+  if (from > to) { list.innerHTML = '<p class="comms-notice">La fecha "Desde" no puede ser posterior a "Hasta".</p>'; return; }
   list.innerHTML = '<p class="comms-notice">Cargando viajes…</p>';
   if (DEMO) { list.innerHTML = '<p class="comms-notice">Modo demo: sin viajes guardados.</p>'; return; }
-  const to = localDateInput();
-  const from = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
   try {
     const r = await fetch(`${API}/mobility/driver/history?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`, { headers: h(), cache: 'no-store' });
     if (!r.ok) throw Error(r.status);
     const data = await r.json();
     const items = data.items || [];
-    if (!items.length) { list.innerHTML = '<p class="comms-notice">No hay viajes finalizados en los últimos 7 días.</p>'; return; }
+    if (!items.length) { list.innerHTML = '<p class="comms-notice">No hay viajes finalizados en el período elegido.</p>'; return; }
     list.innerHTML = items.map((item, i) => `<button type="button" class="trip-history-row" data-trip-index="${i}"><strong>${esc(item.origin)} → ${esc(item.destination)}</strong><span>${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha')} · ${item.driver_fare != null ? money(item.driver_fare) : '—'}</span></button>`).join('');
     list.querySelectorAll('[data-trip-index]').forEach(btn => btn.addEventListener('click', () => openTripDetail({
       ...items[Number(btn.dataset.tripIndex)],
@@ -235,8 +234,20 @@ async function openTripsHistory() {
   }
 }
 
+async function openTripsHistory() {
+  const modal = $('tripsHistoryModal');
+  modal.classList.remove('hidden');
+  modal.setAttribute('aria-hidden', 'false');
+  const today = localDateInput();
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  if ($('tripsHistoryFrom') && !$('tripsHistoryFrom').value) $('tripsHistoryFrom').value = weekAgo;
+  if ($('tripsHistoryTo') && !$('tripsHistoryTo').value) $('tripsHistoryTo').value = today;
+  await loadTripsHistory();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   $('tripsHistoryButton')?.addEventListener('click', openTripsHistory);
+  $('tripsHistorySearch')?.addEventListener('click', loadTripsHistory);
   $('tripsHistoryClose')?.addEventListener('click', () => { $('tripsHistoryModal').classList.add('hidden'); $('tripsHistoryModal').setAttribute('aria-hidden', 'true'); });
   $('tripDetailClose')?.addEventListener('click', () => { $('tripDetailModal').classList.add('hidden'); $('tripDetailModal').setAttribute('aria-hidden', 'true'); });
 });
