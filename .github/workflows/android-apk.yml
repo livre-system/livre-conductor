@@ -55,14 +55,14 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.livre.conductor' versionCode='7' versionName='2.4.0-v16'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.livre.conductor' versionCode='8' versionName='2.4.1-v17'"
           sha256sum "$APK" | tee "$APK.sha256"
-          cp "$APK" "android/app/build/outputs/apk/release/livre-conductor-v16-${GITHUB_SHA::8}.apk"
-          cp "$APK.sha256" "android/app/build/outputs/apk/release/livre-conductor-v16-${GITHUB_SHA::8}.apk.sha256"
+          cp "$APK" "android/app/build/outputs/apk/release/livre-conductor-v17-${GITHUB_SHA::8}.apk"
+          cp "$APK.sha256" "android/app/build/outputs/apk/release/livre-conductor-v17-${GITHUB_SHA::8}.apk.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: livre-conductor-v16-${{ github.sha }}
+          name: livre-conductor-v17-${{ github.sha }}
           path: |
-            android/app/build/outputs/apk/release/livre-conductor-v16-*.apk
-            android/app/build/outputs/apk/release/livre-conductor-v16-*.apk.sha256
+            android/app/build/outputs/apk/release/livre-conductor-v17-*.apk
+            android/app/build/outputs/apk/release/livre-conductor-v17-*.apk.sha256
           if-no-files-found: error
