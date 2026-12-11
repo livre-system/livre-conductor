@@ -20,7 +20,7 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 7" in build and "versionName '2.4.0-v16'" in build
+    assert "versionCode 8" in build and "versionName '2.4.1-v17'" in build
     assert "signingConfig signingConfigs.release" in build
     assert 'android.permission.POST_NOTIFICATIONS' in manifest
     assert 'android.permission.RECORD_AUDIO' in manifest
