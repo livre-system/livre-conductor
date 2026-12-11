@@ -190,14 +190,14 @@ function renderLastTripStrip() {
   const t = lastCompletedTrip;
   const km = tripKmApprox(t);
   const fare = t.driver_fare ?? t.fare ?? t.original_fare;
-  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(t.passenger_name) : 'Pasajero libre';
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(t.passenger_name) : 'Pasajero Livre';
   strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `~${km} km (aprox.)` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
   strip.classList.remove('hidden');
 }
 
 function openTripDetail(t) {
   const km = tripKmApprox(t);
-  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? t.passenger_name : 'Pasajero libre';
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? t.passenger_name : 'Pasajero Livre';
   const fecha = t.completed_at ? new Date(t.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha';
   $('tripDetailBody').innerHTML = `
     <dl class="trip-detail-list">
