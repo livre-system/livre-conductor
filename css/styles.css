@@ -2045,3 +2045,22 @@ body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { ba
 .trip-detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
 .trip-detail-list dt { font-weight: 700; opacity: .8; }
 .trip-detail-list dd { margin: 0; }
+
+/* Viaje programado ya aceptado: tarjeta verde con la misma tipografía de la app */
+.trip-alert:has(.btn-accept:disabled) {
+  border: 2px solid #2de08b;
+  border-radius: 20px;
+  padding: 12px;
+  background: rgba(45, 224, 139, .06);
+  font-family: var(--suite-font);
+}
+.trip-alert:has(.btn-accept:disabled) .alert-title { color: #8ff0bd; font-weight: 800; letter-spacing: -.01em; }
+.trip-alert:has(.btn-accept:disabled) .alert-badge { color: #8ff0bd; }
+.btn-accept:disabled {
+  background: #174b38;
+  color: #8ff0bd;
+  border: 1px solid #2de08b;
+  opacity: 1;
+  font-family: var(--suite-font);
+  font-weight: 800;
+}
