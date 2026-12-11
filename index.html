@@ -9,7 +9,7 @@
   <title>Livre · Conductor</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/livre-tokens.css">
-  <link rel="stylesheet" href="css/styles.css?v=conductor-20261211-04">
+  <link rel="stylesheet" href="css/styles.css?v=conductor-20261211-05">
 </head>
 <body>
 
@@ -106,7 +106,12 @@
 
 <div id="tripsHistoryModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tripsHistoryTitle">
   <div class="settings-card history-card">
-    <div class="settings-heading"><h2 id="tripsHistoryTitle">Mis viajes (últimos 7 días)</h2><button id="tripsHistoryClose" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
+    <div class="settings-heading"><h2 id="tripsHistoryTitle">Mis viajes</h2><button id="tripsHistoryClose" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
+    <div class="history-filters">
+      <label class="settings-field">Desde<input id="tripsHistoryFrom" type="date"></label>
+      <label class="settings-field">Hasta<input id="tripsHistoryTo" type="date"></label>
+      <button id="tripsHistorySearch" class="settings-preview" type="button">Buscar</button>
+    </div>
     <div id="tripsHistoryList" class="history-list"></div>
   </div>
 </div>
@@ -159,6 +164,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261211-04"></script>
+  <script src="js/app.js?v=conductor-20261211-05"></script>
 </body>
 </html>
