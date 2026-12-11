@@ -167,6 +167,82 @@ let acceptInFlight = false;
 let statusChangeInFlight = false;
 let authMode    = 'login';
 let operationalStatus = 'available';
+let lastCompletedTrip = null;
+
+function tripKmApprox(t) {
+  const lat1 = Number(t?.origen_latitude ?? t?.origin_latitude), lng1 = Number(t?.origen_longitude ?? t?.origin_longitude);
+  const lat2 = Number(t?.destino_latitude ?? t?.destination_latitude), lng2 = Number(t?.destino_longitude ?? t?.destination_longitude);
+  if (![lat1, lng1, lat2, lng2].every(Number.isFinite)) return null;
+  const toRad = d => d * Math.PI / 180;
+  const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lng2 - lng1) / 2) ** 2;
+  return Math.round(2 * 6371 * Math.asin(Math.sqrt(a)) * 10) / 10;
+}
+
+function renderLastTripStrip() {
+  let strip = document.getElementById('lastTripStrip');
+  if (!strip) {
+    strip = document.createElement('div');
+    strip.id = 'lastTripStrip';
+    strip.className = 'last-trip-strip hidden';
+    document.getElementById('map')?.appendChild(strip);
+  }
+  if (!lastCompletedTrip) { strip.classList.add('hidden'); strip.innerHTML = ''; return; }
+  const t = lastCompletedTrip;
+  const km = tripKmApprox(t);
+  const fare = t.driver_fare ?? t.fare ?? t.original_fare;
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(t.passenger_name) : 'Pasajero';
+  strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `~${km} km (aprox.)` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
+  strip.classList.remove('hidden');
+}
+
+function openTripDetail(t) {
+  const km = tripKmApprox(t);
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? t.passenger_name : 'No registrado';
+  const fecha = t.completed_at ? new Date(t.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha';
+  $('tripDetailBody').innerHTML = `
+    <dl class="trip-detail-list">
+      <dt>Pasajero</dt><dd>${esc(pasajero)}</dd>
+      <dt>Origen</dt><dd>${esc(t.origin || '—')}</dd>
+      <dt>Destino</dt><dd>${esc(t.destination || '—')}</dd>
+      <dt>Fecha</dt><dd>${esc(fecha)}</dd>
+      <dt>Distancia</dt><dd>${km != null ? `~${km} km (en línea recta, aprox.)` : 'No informada'}</dd>
+      <dt>Importe</dt><dd>${t.driver_fare != null || t.fare != null ? money(t.driver_fare ?? t.fare) : 'No informado'}</dd>
+    </dl>`;
+  $('tripDetailModal').classList.remove('hidden');
+  $('tripDetailModal').setAttribute('aria-hidden', 'false');
+}
+
+async function openTripsHistory() {
+  const modal = $('tripsHistoryModal');
+  modal.classList.remove('hidden');
+  modal.setAttribute('aria-hidden', 'false');
+  const list = $('tripsHistoryList');
+  list.innerHTML = '<p class="comms-notice">Cargando viajes…</p>';
+  if (DEMO) { list.innerHTML = '<p class="comms-notice">Modo demo: sin viajes guardados.</p>'; return; }
+  const to = localDateInput();
+  const from = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  try {
+    const r = await fetch(`${API}/mobility/driver/history?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`, { headers: h(), cache: 'no-store' });
+    if (!r.ok) throw Error(r.status);
+    const data = await r.json();
+    const items = data.items || [];
+    if (!items.length) { list.innerHTML = '<p class="comms-notice">No hay viajes finalizados en los últimos 7 días.</p>'; return; }
+    list.innerHTML = items.map((item, i) => `<button type="button" class="trip-history-row" data-trip-index="${i}"><strong>${esc(item.origin)} → ${esc(item.destination)}</strong><span>${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha')} · ${item.driver_fare != null ? money(item.driver_fare) : '—'}</span></button>`).join('');
+    list.querySelectorAll('[data-trip-index]').forEach(btn => btn.addEventListener('click', () => openTripDetail({
+      ...items[Number(btn.dataset.tripIndex)],
+      origin: items[Number(btn.dataset.tripIndex)].origin,
+      destination: items[Number(btn.dataset.tripIndex)].destination,
+    })));
+  } catch (e) {
+    list.innerHTML = '<p class="comms-notice">No se pudieron cargar los viajes. Revisá la conexión.</p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('tripsHistoryButton')?.addEventListener('click', openTripsHistory);
+  $('tripsHistoryClose')?.addEventListener('click', () => { $('tripsHistoryModal').classList.add('hidden'); $('tripsHistoryModal').setAttribute('aria-hidden', 'true'); });
+  $('tripDetailClose')?.addEventListener('click', () => { $('tripDetailModal').classList.add('hidden'); $('tripDetailModal').setAttribute('aria-hidden', 'true'); });
+});
 let currentDriverSnapshot = null;
 const PREFS_KEY = 'livre_driver_preferences';
 const DEFAULT_PREFS = { theme: 'light', tone: 'car_horn', volume: 70, fontScale: '16', voiceSpeed: '1' };
@@ -945,7 +1021,9 @@ function finishCompletedTrip(tripId) {
   enRouteTripIds.delete(String(tripId));
   persistEnRouteTrips();
   activeTripId = null;
-  clearTripRoute();
+  // La tarjeta desaparece, pero la ruta y el importe quedan en el mapa hasta que el conductor vuelva a Disponible.
+  if (selected && String(selected.id) === String(tripId)) lastCompletedTrip = { ...selected, status: 'completed' };
+  renderLastTripStrip();
   // El viaje terminado no debe quedar visible hasta el próximo polling.
   trips = trips.filter(t => String(t.id) !== String(tripId));
   selected = null;
@@ -1107,7 +1185,8 @@ async function loadTrips() {
     if (selected && isActiveTrip(selected)) clearOtherDrivers();
     else void loadOtherDrivers();
     // Sin viaje activo no debe quedar ninguna ruta de un viaje anterior en el mapa.
-    if (!selected || !['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) clearTripRoute();
+    if (!selected && !lastCompletedTrip && !['assigned', 'arriving', 'in_progress'].includes(String(selected?.status))) clearTripRoute();
+    if (selected && !['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) clearTripRoute();
     if (selected) {
       void loadTripTrace();
       if (tripUsesMapRoute(selected.status)) {
@@ -2209,6 +2288,11 @@ async function changeOperationalStatus(status) {
     const data = await r.json().catch(() => ({ status }));
     if (!OPERATIONAL_STATUS_LABELS[data.status]) throw Error('invalid-status');
     operationalStatus = data.status;
+    if (operationalStatus === 'available' && lastCompletedTrip) {
+      lastCompletedTrip = null;
+      clearTripRoute();
+    }
+    renderLastTripStrip();
     updateOwnMarkerStyle();
     renderOperationalStatus();
     await requestImmediateGpsSync();

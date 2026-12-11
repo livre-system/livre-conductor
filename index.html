@@ -9,7 +9,7 @@
   <title>Livre · Conductor</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/livre-tokens.css">
-  <link rel="stylesheet" href="css/styles.css?v=conductor-20261209-01">
+  <link rel="stylesheet" href="css/styles.css?v=conductor-20261211-01">
 </head>
 <body>
 
@@ -59,6 +59,7 @@
     <div class="topbar-right">
       <span id="gpsLed" class="gps-led is-unknown" title="GPS: sin datos"></span>
       <button id="refreshAppButton" class="header-icon-button" type="button" aria-label="Actualizar aplicación" title="Actualizar aplicación">↻</button>
+      <button id="tripsHistoryButton" class="header-icon-button" type="button" aria-label="Mis viajes" title="Mis viajes">📋</button>
       <button id="driverNotificationsButton" class="header-icon-button notification-header-button" type="button" aria-label="Notificaciones" title="Notificaciones">🔔</button>
       <button id="settingsButton" class="header-icon-button" type="button" aria-label="Abrir configuración" title="Configuración">⚙</button>
       <button id="logoutBtn" class="btn-logout">Salir</button>
@@ -103,6 +104,18 @@
 
 </section>
 
+<div id="tripsHistoryModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tripsHistoryTitle">
+  <div class="settings-card history-card">
+    <div class="settings-heading"><h2 id="tripsHistoryTitle">Mis viajes (últimos 7 días)</h2><button id="tripsHistoryClose" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
+    <div id="tripsHistoryList" class="history-list"></div>
+  </div>
+</div>
+<div id="tripDetailModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tripDetailTitle">
+  <div class="settings-card history-card">
+    <div class="settings-heading"><h2 id="tripDetailTitle">Detalle del viaje</h2><button id="tripDetailClose" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
+    <div id="tripDetailBody"></div>
+  </div>
+</div>
 <div id="historyModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="historyTitle">
   <div class="settings-card history-card">
     <div class="settings-heading"><h2 id="historyTitle">Historial y cierre</h2><button id="historyClose" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
@@ -146,6 +159,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261209-01"></script>
+  <script src="js/app.js?v=conductor-20261211-01"></script>
 </body>
 </html>
