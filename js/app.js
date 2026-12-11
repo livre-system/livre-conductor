@@ -169,13 +169,10 @@ let authMode    = 'login';
 let operationalStatus = 'available';
 let lastCompletedTrip = null;
 
+// Distancia real por calle, guardada por el backend al crear el viaje.
 function tripKmApprox(t) {
-  const lat1 = Number(t?.origen_latitude ?? t?.origin_latitude), lng1 = Number(t?.origen_longitude ?? t?.origin_longitude);
-  const lat2 = Number(t?.destino_latitude ?? t?.destination_latitude), lng2 = Number(t?.destino_longitude ?? t?.destination_longitude);
-  if (![lat1, lng1, lat2, lng2].every(Number.isFinite)) return null;
-  const toRad = d => d * Math.PI / 180;
-  const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lng2 - lng1) / 2) ** 2;
-  return Math.round(2 * 6371 * Math.asin(Math.sqrt(a)) * 10) / 10;
+  const km = Number(t?.route_distance_km);
+  return Number.isFinite(km) && km > 0 ? Math.round(km * 10) / 10 : null;
 }
 
 function renderLastTripStrip() {
@@ -191,7 +188,7 @@ function renderLastTripStrip() {
   const km = tripKmApprox(t);
   const fare = t.driver_fare ?? t.fare ?? t.original_fare;
   const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(t.passenger_name) : 'Pasajero Livre';
-  strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `~${km} km (aprox.)` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
+  strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `${String(km).replace('.', ',')} km` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
   strip.classList.remove('hidden');
 }
 
@@ -205,7 +202,7 @@ function openTripDetail(t) {
       <dt>Origen</dt><dd>${esc(t.origin || '—')}</dd>
       <dt>Destino</dt><dd>${esc(t.destination || '—')}</dd>
       <dt>Fecha</dt><dd>${esc(fecha)}</dd>
-      <dt>Distancia</dt><dd>${km != null ? `~${km} km (en línea recta, aprox.)` : 'No informada'}</dd>
+      <dt>Distancia</dt><dd>${km != null ? `${String(km).replace('.', ',')} km por calle` : 'No informada'}</dd>
       <dt>Importe</dt><dd>${t.driver_fare != null || t.fare != null ? money(t.driver_fare ?? t.fare) : 'No informado'}</dd>
     </dl>`;
   $('tripDetailModal').classList.remove('hidden');
@@ -2206,13 +2203,9 @@ function kmBetween(a, b) {
 // Fila de kilómetros en la tarjeta del viaje: hasta el pasajero y del origen al destino.
 function tripKmRowHtml(t) {
   // Solo el recorrido del viaje (origen → destino). Si no hay coordenadas válidas, no se muestra.
-  const trip = kmBetween(
-    { latitude: t.origin_latitude, longitude: t.origin_longitude },
-    { latitude: t.destination_latitude, longitude: t.destination_longitude },
-  );
-  if (trip == null || trip <= 0.05 || trip > 1500) return '';
-  const label = trip < 10 ? trip.toFixed(1).replace('.', ',') : String(Math.round(trip));
-  return `<div class="trip-km-row"><span>Recorrido del viaje</span><b>${label} km</b></div>`;
+  const km = tripKmApprox(t);
+  if (km == null) return '';
+  return `<div class="trip-km-row"><span>Recorrido por calle</span><b>${String(km).replace('.', ',')} km</b></div>`;
 }
 function announceNewTrip(t) {
   stopTripAlert();
