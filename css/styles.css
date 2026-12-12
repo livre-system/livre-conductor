@@ -2093,3 +2093,16 @@ body.dark select, [data-theme="dark"] select, .dark select {
   color: #fff;
   border-color: #2e3b4d;
 }
+
+/* Mis viajes: botón Buscar con color de marca y texto blanco en ambos modos */
+.history-card #tripsHistorySearch.settings-preview,
+html[data-theme="dark"] .history-card #tripsHistorySearch.settings-preview {
+  background: #e8003d;
+  border: 0;
+  color: #fff;
+}
+.history-card #tripsHistorySearch.settings-preview:hover,
+.history-card #tripsHistorySearch.settings-preview:focus-visible {
+  background: #c40033;
+  color: #fff;
+}
