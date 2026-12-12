@@ -2179,3 +2179,7 @@ html[data-theme="dark"] body.trip-active .active-status {
   font-weight: 800 !important;
   letter-spacing: -.035em !important;
 }
+
+/* Barra de estado del viaje en tema oscuro: superficie oscura de Operaciones, texto blanco, acento rojo */
+html:not([data-theme="light"]) .active-status { background: #151a22 !important; border-color: #e8003d66 !important; border-radius: 12px !important; }
+html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; }
