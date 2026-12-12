@@ -2238,3 +2238,16 @@ html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; 
   font-size: 13px !important;
 }
 .sheet .route-guidance-address, .route-guidance-address { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+
+/* Tarjeta de ruta: texto blanco, pasajero, importe y tipo de servicio */
+.route-guidance { width: min(360px, calc(100% - 76px)); }
+.route-guidance-title, .route-guidance-passenger, .route-guidance-address { color: #ffffff !important; }
+.route-guidance-title { font-size: 18px !important; font-weight: 800 !important; letter-spacing: -.03em !important; }
+.route-guidance-passenger { margin-top: 4px; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.route-guidance-address { font-size: 13px !important; font-weight: 600 !important; }
+.route-guidance-metrics { gap: 18px !important; flex-wrap: wrap; }
+.route-guidance-metrics > span { display: flex; flex-direction: column; min-width: 0; }
+.route-guidance-metrics strong { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: #ffffff; }
+.route-guidance-metrics small { font-size: 11px; color: #94a3b8; }
+.route-guidance-fare { color: #ffffff !important; }
+.route-guidance-service { color: #ff6b8a !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: .06em; }

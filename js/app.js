@@ -116,6 +116,7 @@ let routeLayers = {
   trip: { line: null, casing: null, points: [], summary: null },
 };
 let plannedRoutePoints = [];
+let lastDriverPoint = null;
 let routeDeviation = { level: 'unknown', distanceM: null, consecutive: 0 };
 let routeRequestController = null;
 let routeRequestTimeout = null;
@@ -1748,6 +1749,7 @@ function updateRouteDeviationUi() {
 
 function updateRouteDeviation(lat, lng, accuracy = null) {
   if (plannedRoutePoints.length < 2 || !pointIsInBahiaBlanca(lat, lng)) return;
+  lastDriverPoint = [lat, lng];
   const distanceM = routeDistanceToPointMeters([lat, lng], plannedRoutePoints);
   if (!Number.isFinite(distanceM)) return;
   const gpsAccuracy = Number.isFinite(Number(accuracy)) ? Math.max(8, Math.min(60, Number(accuracy))) : 15;
@@ -1764,9 +1766,30 @@ function updateRouteDeviation(lat, lng, accuracy = null) {
     : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff';
   if (ownTraceLine) ownTraceLine.setStyle({ color });
   updateRouteDeviationUi();
+  renderRouteGuidance();
   if (routeDeviation.level !== previous && routeDeviation.level === 'off_route') {
     showNotice('Desvío confirmado: el conductor está fuera de la calle indicada.');
   }
+}
+
+function remainingRouteKm(points, from) {
+  if (!points || points.length < 2 || !from) return null;
+  const hav = (a, b) => {
+    const R = 6371;
+    const dLat = (b[0] - a[0]) * Math.PI / 180;
+    const dLng = (b[1] - a[1]) * Math.PI / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+  };
+  let nearest = 0;
+  let best = Infinity;
+  points.forEach((pt, i) => {
+    const d = hav(pt, from);
+    if (d < best) { best = d; nearest = i; }
+  });
+  let km = 0;
+  for (let i = nearest; i < points.length - 1; i += 1) km += hav(points[i], points[i + 1]);
+  return km;
 }
 
 function renderRouteGuidance() {
@@ -1779,21 +1802,33 @@ function renderRouteGuidance() {
   }
   const pickup = routeSummary.phase === 'pickup';
   const address = pickup ? selected.origin : selected.destination;
+  const remaining = remainingRouteKm(plannedRoutePoints, lastDriverPoint);
+  const kmLeft = remaining ?? routeSummary.distance_km;
+  const pasajero = selected.passenger_name && !/^pasajero web$/i.test(String(selected.passenger_name).trim())
+    ? selected.passenger_name : 'Pasajero Livre';
+  const fareValue = selected.driver_fare ?? selected.fare;
+  const service = serviceTypeLabel(selected);
   panel.hidden = false;
   panel.innerHTML = `
     <div class="route-guidance-kicker"></div>
     <div class="route-guidance-title"></div>
+    <div class="route-guidance-passenger"></div>
     <div class="route-guidance-address"></div>
     <div class="route-guidance-status unknown">${gpsState.provider === 'ACTIVE' ? 'GPS activo · ubicando en la ruta' : 'Esperando GPS preciso'}</div>
     <div class="route-guidance-metrics">
-      <span><strong class="route-guidance-distance"></strong><small>por ruta</small></span>
+      <span><strong class="route-guidance-distance"></strong><small></small></span>
       <span><strong class="route-guidance-duration"></strong><small>estimado</small></span>
+      <span><strong class="route-guidance-fare"></strong><small class="route-guidance-service"></small></span>
     </div>`;
   panel.querySelector('.route-guidance-kicker').textContent = pickup ? 'IR A BUSCAR' : 'TRASLADO EN CURSO';
   panel.querySelector('.route-guidance-title').textContent = pickup ? 'Ruta al pasajero' : 'Ruta al destino';
+  panel.querySelector('.route-guidance-passenger').textContent = pasajero;
   panel.querySelector('.route-guidance-address').textContent = shortAddress(address) || 'Destino del viaje';
-  panel.querySelector('.route-guidance-distance').textContent = formatRouteDistance(routeSummary.distance_km);
+  panel.querySelector('.route-guidance-distance').textContent = formatRouteDistance(kmLeft);
+  panel.querySelector('.route-guidance-metrics span:first-child small').textContent = pickup ? 'para buscar' : 'para llegar';
   panel.querySelector('.route-guidance-duration').textContent = formatRouteDuration(routeSummary.duration_min);
+  panel.querySelector('.route-guidance-fare').textContent = fareValue != null ? money(fareValue) : 'Sin importe';
+  panel.querySelector('.route-guidance-service').textContent = service || 'Servicio no informado';
 }
 
 function clearTripRoute() {
@@ -1918,9 +1953,9 @@ async function loadTripRoute(phase) {
       const layer = routeLayers[routePhase];
       const active = routePhase === phase;
       layer.casing = L.polyline(layer.points, {
-        color: routePhase === 'pickup' ? '#0b0f14' : (active ? '#9d1237' : '#b0bec5'),
-        weight: routePhase === 'pickup' ? 10 : (active ? 9 : 5),
-        opacity: routePhase === 'pickup' ? 0.8 : (active ? 0.15 : 0.55),
+        color: routePhase === 'pickup' ? '#ffffff' : (active ? '#9d1237' : '#b0bec5'),
+        weight: routePhase === 'pickup' ? 0 : (active ? 9 : 5),
+        opacity: routePhase === 'pickup' ? 0 : (active ? 0.15 : 0.55),
         lineCap: 'round',
         lineJoin: 'round',
         smoothFactor: 0.1,
