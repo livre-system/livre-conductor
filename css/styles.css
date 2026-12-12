@@ -571,6 +571,9 @@ button, input, select { touch-action: manipulation; }
 .comms-form { display: flex; gap: 8px; }
 .comms-form input { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); color: var(--white); padding: 10px; }
 .comms-form button { width: 42px; border-radius: 10px; background: var(--red); color: #fff; font-size: 18px; }
+.comms-form .comms-mic { width: 42px; background: var(--surface2); color: var(--white); border: 1px solid var(--line); }
+.comms-form .comms-mic[aria-pressed="false"] { opacity: .7; }
+.comms-form .comms-mic.is-recording { background: var(--red); color: #fff; box-shadow: 0 0 0 3px rgba(232,0,61,.35); }
 .comms-notice { min-height: 16px; margin: 0; color: var(--muted); font-size: 11px; }
 
 /* Estado alerta (llega un viaje) */
