@@ -1966,7 +1966,7 @@ async function loadTripRoute(phase) {
       const layer = routeLayers[routePhase];
       const active = routePhase === phase;
       layer.casing = L.polyline(layer.points, {
-        color: routePhase === 'pickup' ? '#000000' : (active ? '#9d1237' : '#b0bec5'),
+        color: routePhase === 'pickup' ? '#e8003d' : (active ? '#9d1237' : '#b0bec5'),
         weight: routePhase === 'pickup' ? 9 : (active ? 9 : 5),
         opacity: routePhase === 'pickup' ? 1 : (active ? 0.15 : 0.55),
         lineCap: 'round',
