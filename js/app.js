@@ -1789,7 +1789,8 @@ function remainingRouteKm(points, from) {
     const d = hav(pt, from);
     if (d < best) { best = d; nearest = i; }
   });
-  let km = 0;
+  // Distancia restante = tramo desde el conductor hasta el punto más cercano de la ruta + el recorrido por la ruta hasta el final.
+  let km = best;
   for (let i = nearest; i < points.length - 1; i += 1) km += hav(points[i], points[i + 1]);
   return km;
 }
