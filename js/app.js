@@ -866,6 +866,7 @@ function render() {
   inner.innerHTML = `
     <div class="active-trip">
       ${statusHtml}
+      ${isCompleted ? '' : activeTripInfoHtml(t, toPickup)}
       <div class="active-compact-summary" aria-label="Resumen del viaje activo">
         <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}</span>
         ${!isCompleted ? driverFareHtml(t).replace('class="fare-row"', 'class="active-compact-fare"') : ''}
@@ -1766,7 +1767,8 @@ function updateRouteDeviation(lat, lng, accuracy = null) {
     : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff';
   if (ownTraceLine) ownTraceLine.setStyle({ color });
   updateRouteDeviationUi();
-  renderRouteGuidance();
+  const kmEl = document.getElementById('activeTripKm');
+  if (kmEl) kmEl.textContent = formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint));
   if (routeDeviation.level !== previous && routeDeviation.level === 'off_route') {
     showNotice('Desvío confirmado: el conductor está fuera de la calle indicada.');
   }
@@ -1790,6 +1792,18 @@ function remainingRouteKm(points, from) {
   let km = 0;
   for (let i = nearest; i < points.length - 1; i += 1) km += hav(points[i], points[i + 1]);
   return km;
+}
+
+function activeTripInfoHtml(t, toPickup) {
+  const service = serviceTypeLabel(t);
+  const fare = t.driver_fare ?? t.fare;
+  const km = remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km;
+  const duration = routeSummary?.duration_min != null ? formatRouteDuration(routeSummary.duration_min) : '—';
+  return `<div class="trip-info-grid">
+    <div class="trip-info-cell"><small>${service ? esc(service) : 'Servicio'}</small><strong>${fare != null ? money(fare) : 'Sin importe'}</strong></div>
+    <div class="trip-info-cell"><small>${toPickup ? 'Para buscar' : 'Para llegar'}</small><strong id="activeTripKm">${formatRouteDistance(km)}</strong></div>
+    <div class="trip-info-cell"><small>Estimado</small><strong>${esc(duration)}</strong></div>
+  </div>`;
 }
 
 function renderRouteGuidance() {
