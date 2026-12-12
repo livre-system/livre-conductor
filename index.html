@@ -161,14 +161,16 @@
     <button id="tutorialReplay" class="settings-preview" type="button">Ver tutorial de nuevo</button>
   </div>
 </div>
-<div id="tutorialModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tutorialTitle">
-  <div class="settings-card tutorial-card">
-    <div class="settings-heading"><h2 id="tutorialTitle">Bienvenido a Livre</h2><button id="tutorialSkip" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
-    <div id="tutorialBody" class="tutorial-body"></div>
-    <div id="tutorialDots" class="tutorial-dots"></div>
-    <div class="tutorial-actions">
-      <button id="tutorialPrev" class="settings-preview" type="button">Atrás</button>
-      <button id="tutorialNext" class="tutorial-primary" type="button">Siguiente</button>
+<div id="tourOverlay" class="tour-overlay hidden" aria-live="polite">
+  <div id="tourHighlight" class="tour-highlight"></div>
+  <div id="tourArrow" class="tour-arrow down"></div>
+  <div id="tourCard" class="tour-card">
+    <div class="tour-count" id="tourCount"></div>
+    <p id="tourText"></p>
+    <div class="tour-actions">
+      <button id="tourSkip" class="settings-preview" type="button">Saltar</button>
+      <button id="tourPrev" class="settings-preview" type="button">Atrás</button>
+      <button id="tourNext" class="tutorial-primary" type="button">Siguiente</button>
     </div>
   </div>
 </div>
@@ -179,6 +181,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261212-tutorial"></script>
+  <script src="js/app.js?v=conductor-20261212-tour2"></script>
 </body>
 </html>
