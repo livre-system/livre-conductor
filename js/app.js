@@ -920,6 +920,8 @@ async function acceptTrip() {
       return;
     }
     activeTripId = tripId;
+    // Dibujar la tarjeta de viaje en activo de inmediato, sin esperar GPS ni ruta.
+    render();
     startGps();
     const gpsSync = requestImmediateGpsSync();
     const routeLoad = loadTripRoute('pickup');
