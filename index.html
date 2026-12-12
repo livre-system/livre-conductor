@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/livre-tokens.css">
-  <link rel="stylesheet" href="css/styles.css?v=conductor-20261212-bottom22">
+  <link rel="stylesheet" href="css/styles.css?v=conductor-20261212-voice23">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
     <div class="comms-card">
       <div class="comms-heading"><h2 id="passengerChatTitle">Chat del viaje</h2><button id="passengerChatClose" type="button" aria-label="Cerrar">×</button></div>
       <div id="passengerMessages" class="comms-messages" aria-live="polite"></div>
-      <form id="passengerMessageForm" class="comms-form"><input id="passengerMessageInput" maxlength="1000" placeholder="Escribí al pasajero…" autocomplete="off"><button type="submit" aria-label="Enviar">➤</button></form>
+      <form id="passengerMessageForm" class="comms-form"><input id="passengerMessageInput" maxlength="1000" placeholder="Escribí al pasajero…" autocomplete="off"><button type="button" id="passengerMicButton" class="comms-mic" aria-label="Hablar al pasajero" aria-pressed="false" title="Dictar y enviar">🎤</button><button type="button" id="passengerSpeakToggle" class="comms-mic" aria-label="Leer en voz alta los mensajes del pasajero" aria-pressed="true" title="Leer en voz alta">🔊</button><button type="submit" aria-label="Enviar">➤</button></form>
       <p id="passengerChatNotice" class="comms-notice" role="status"></p>
     </div>
   </div>
@@ -181,6 +181,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261212-bottom27"></script>
+  <script src="js/app.js?v=conductor-20261212-voice28"></script>
 </body>
 </html>

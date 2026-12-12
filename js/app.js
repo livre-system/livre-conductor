@@ -2914,6 +2914,7 @@ async function loadPassengerMessages() {
   renderCommsMessages('passengerMessages', items);
   if (newPassengerMessage) {
     showNotice(newPassengerItems.length === 1 ? 'Nuevo mensaje del pasajero.' : `${newPassengerItems.length} mensajes nuevos del pasajero.`);
+    speakPassengerMessages(newPassengerItems);
     addDriverNotification('Nuevo mensaje del pasajero', newPassengerItems.length === 1 ? 'Recibiste un mensaje nuevo.' : `Recibiste ${newPassengerItems.length} mensajes nuevos.`);
     void playMessageNotification();
     if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate([120, 80, 120]);
@@ -2933,6 +2934,71 @@ async function sendPassengerMessage(event) {
     await loadPassengerMessages();
   } catch (_) { $('passengerChatNotice').textContent = 'No se pudo enviar el mensaje.'; }
   finally { input.disabled = false; input.focus(); }
+}
+// Voz en el chat con el pasajero: dictar (mic) y leer en voz alta los mensajes que llegan.
+const PASSENGER_SPEAK_KEY = 'livre_driver_speak_passenger';
+let passengerRecognition = null;
+function passengerSpeakEnabled() {
+  return localStorage.getItem(PASSENGER_SPEAK_KEY) !== '0';
+}
+function setPassengerMicState(active) {
+  const button = $('passengerMicButton');
+  if (!button) return;
+  button.classList.toggle('is-recording', active);
+  button.setAttribute('aria-pressed', active ? 'true' : 'false');
+}
+function togglePassengerDictation() {
+  if (passengerRecognition) { passengerRecognition.stop(); return; }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    $('passengerChatNotice').textContent = 'Este navegador no permite dictar por voz. Escribí el mensaje.';
+    return;
+  }
+  if (!hasActiveChatTrip()) return;
+  const recognition = new Recognition();
+  recognition.lang = 'es-AR';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.continuous = false;
+  let transcript = '';
+  recognition.onresult = event => {
+    transcript = Array.from(event.results).map(r => r[0]?.transcript || '').join(' ').trim();
+  };
+  recognition.onerror = event => {
+    $('passengerChatNotice').textContent = event.error === 'not-allowed' ? 'Falta permiso para usar el micrófono.' : 'No se entendió el audio. Probá de nuevo.';
+  };
+  recognition.onend = () => {
+    passengerRecognition = null;
+    setPassengerMicState(false);
+    if (!transcript) return;
+    // Por voz se envía directo: el chofer no tiene que tocar la pantalla mientras maneja.
+    const input = $('passengerMessageInput');
+    input.value = transcript.slice(0, 1000);
+    $('passengerMessageForm').requestSubmit();
+  };
+  passengerRecognition = recognition;
+  setPassengerMicState(true);
+  $('passengerChatNotice').textContent = 'Escuchando… hablá y se envía al terminar.';
+  try { recognition.start(); } catch (_) { passengerRecognition = null; setPassengerMicState(false); }
+}
+function hasActiveChatTrip() {
+  return !!commsTripId() && !DEMO;
+}
+function speakPassengerMessages(items) {
+  if (!passengerSpeakEnabled() || passengerRecognition) return;
+  const text = items.map(item => String(item.body || '').trim()).filter(Boolean).join('. ');
+  if (text) speak(`Mensaje del pasajero: ${text}`);
+}
+function initPassengerVoiceControls() {
+  $('passengerMicButton').onclick = togglePassengerDictation;
+  const toggle = $('passengerSpeakToggle');
+  const syncToggle = () => toggle.setAttribute('aria-pressed', passengerSpeakEnabled() ? 'true' : 'false');
+  toggle.onclick = () => {
+    localStorage.setItem(PASSENGER_SPEAK_KEY, passengerSpeakEnabled() ? '0' : '1');
+    syncToggle();
+    if (!passengerSpeakEnabled() && 'speechSynthesis' in window) speechSynthesis.cancel();
+  };
+  syncToggle();
 }
 let handieSessionId = null;
 let handieConversation = null;
@@ -3126,6 +3192,7 @@ function initComms() {
   };
   $('passengerChatClose').onclick = () => closeCommsModal('passengerChatModal');
   $('passengerMessageForm').onsubmit = sendPassengerMessage;
+  initPassengerVoiceControls();
   $('handieButton').onclick = () => { if (handieConversation) void endHandieConversation(); else void startHandieConversation(); };
   setHandieState(false, 'Livi inactiva');
   setInterval(() => { if (commsTripId()) void loadPassengerMessages(); }, 5000);
