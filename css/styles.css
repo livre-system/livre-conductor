@@ -2279,3 +2279,7 @@ body.trip-active .active-compact-service { display: block; font-style: normal; c
 body.trip-active .active-compact-destination { font-size: 14px !important; font-weight: 800 !important; }
 body.trip-active .active-status-text { font-size: 16px !important; }
 body.trip-active .active-compact-summary { align-items: center !important; }
+
+/* Viaje activo: el panel se ajusta a su contenido para que la tarjeta y los botones no queden escondidos */
+body.trip-active .sheet.active-mode { height: auto !important; min-height: 0 !important; max-height: min(420px, calc(100dvh - 96px)) !important; overflow-y: auto !important; }
+body.trip-active .sheet.active-mode .sheet-inner { overflow: visible !important; }
