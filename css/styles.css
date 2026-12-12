@@ -2283,3 +2283,6 @@ body.trip-active .active-compact-summary { align-items: center !important; }
 /* Viaje activo: el panel se ajusta a su contenido para que la tarjeta y los botones no queden escondidos */
 body.trip-active .sheet.active-mode { height: auto !important; min-height: 0 !important; max-height: min(420px, calc(100dvh - 96px)) !important; overflow-y: auto !important; }
 body.trip-active .sheet.active-mode .sheet-inner { overflow: visible !important; }
+
+/* Viaje activo: se oculta la barra del pasajero (nombre y teléfono) para dejar lugar a los botones */
+body.trip-active .sheet.active-mode .passenger-card { display: none !important; }
