@@ -1977,8 +1977,8 @@ async function loadTripRoute(phase) {
       }).addTo(map);
       layer.line = L.polyline(layer.points, {
         color: routePhase === 'pickup' ? '#ffffff' : '#e8003d',
-        weight: active ? 6 : 4,
-        opacity: active ? 1 : 0.7,
+        weight: routePhase === 'pickup' ? 6 : (active ? 6 : 4),
+        opacity: routePhase === 'pickup' ? 1 : (active ? 1 : 0.7),
         lineCap: 'round',
         lineJoin: 'round',
         smoothFactor: 0.1,
