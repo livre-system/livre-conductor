@@ -2226,3 +2226,15 @@ html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; 
 }
 /* Barra de estado del viaje: tarjeta limpia y sin rosado */
 .active-status { padding: 12px 14px !important; border-radius: 14px !important; }
+
+/* Barra del viaje: misma fuente y escala que "Finalizar viaje"; etiqueta DESTINO más grande */
+.sheet .active-status-text, body.trip-active .active-status-text, .active-status .active-status-text {
+  font-family: "LivreInter", Inter, system-ui, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.02em !important;
+}
+.sheet .stop-label, .sheet small, .route-guidance-kicker, .route-guidance-address-label {
+  font-size: 13px !important;
+}
+.sheet .route-guidance-address, .route-guidance-address { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
