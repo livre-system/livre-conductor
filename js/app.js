@@ -1697,7 +1697,7 @@ function toggleOwnTrace() {
 function formatRouteDistance(km) {
   const value = Number(km);
   if (!Number.isFinite(value) || value <= 0) return 'Distancia no disponible';
-  return value < 1 ? `${Math.round(value * 1000)} m` : `${value.toFixed(1).replace('.', ',')} km`;
+  return value < 1 ? `${value.toFixed(2).replace('.', ',')} km` : `${value.toFixed(1).replace('.', ',')} km`;
 }
 
 function formatRouteDuration(minutes) {
