@@ -2297,3 +2297,7 @@ body.trip-active .active-compact-mid strong { color: #ffffff !important; font-si
 body.trip-active .sheet.active-mode .active-compact-summary { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
 body.trip-active .active-compact-mid { justify-self: center !important; }
 body.trip-active .active-compact-km { justify-self: end !important; }
+
+/* Viaje activo: destino con el mismo estilo que tarifa y km (mayúsculas, peso fuerte) */
+body.trip-active .sheet.active-mode .active-compact-destination { text-transform: uppercase !important; font-size: 16px !important; font-weight: 900 !important; letter-spacing: -.01em !important; color: #ffffff !important; }
+body.trip-active .sheet.active-mode .active-compact-destination small { font-size: 11px !important; font-weight: 800 !important; letter-spacing: .06em !important; color: #c9ced8 !important; }
