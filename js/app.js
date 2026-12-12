@@ -3134,38 +3134,76 @@ window.addEventListener('focus', () => {
 });
 if (token) openApp();
 
-/* ── Tutorial de primer ingreso ── */
-const TUTORIAL_SLIDES = [
-  { icon: '🚗', title: 'Bienvenido a Livre', text: 'Te muestro lo básico en menos de un minuto.' },
-  { icon: '🟢', title: 'Ponete disponible', text: 'En el panel de abajo tocá 🟢 Disponible para recibir viajes. Si no vas a trabajar, tocá ⚪ No disponible.' },
-  { icon: '✅', title: 'Aceptá y llegá al pasajero', text: 'Cuando entra un viaje suena el tono. Tocá ACEPTAR, seguí la ruta al pasajero y, al llegar, tocá LLEGUÉ.' },
-  { icon: '▶️', title: 'Iniciá y terminá el viaje', text: 'Con el pasajero arriba, tocá INICIAR VIAJE. Al bajarlo, tocá Finalizar viaje.' },
-  { icon: '💬', title: 'Chat y Livi', text: 'Podés escribirle al pasajero desde el chat del viaje. Livi te ayuda por voz con el botón del micrófono.' },
-  { icon: '📋', title: 'Mis viajes y ajustes', text: 'En 📋 ves tus viajes anteriores. En ⚙ podés cambiar el tono y el tema, y volver a ver este tutorial cuando quieras.' },
+/* ── Recorrido guiado de primer ingreso (flechas sobre cada botón) ── */
+const TOUR_STEPS = [
+  { target: '#settingsButton', text: '⚙ Ajustes: acá cambiás el tono y el tema, y podés volver a ver este recorrido.' },
+  { target: '#tripsHistoryButton', text: '📋 Mis viajes: acá ves los viajes que hiciste.' },
+  { target: '#handieButton', text: 'Livi: tocá este botón y hablale. Te ayuda por voz.' },
+  { target: '.operational-panel', text: 'Estado del conductor: tocá 🟢 Disponible para empezar a recibir viajes. Si no vas a trabajar, tocá ⚪ No disponible.' },
+  { target: '#sheet', text: 'Cuando entra un viaje, tocá ACEPTAR. Después seguí la ruta, tocá LLEGUÉ al llegar, INICIAR VIAJE con el pasajero y Finalizar viaje al terminar.' },
 ];
-let tutorialIndex = 0;
-let tutorialPersist = false;
+let tourIndex = 0;
+let tourPersist = false;
+let tourActive = false;
 
-function renderTutorial() {
-  const slide = TUTORIAL_SLIDES[tutorialIndex];
-  const last = tutorialIndex === TUTORIAL_SLIDES.length - 1;
-  $('tutorialBody').innerHTML = `<div class="tutorial-icon">${slide.icon}</div><h3>${slide.title}</h3><p>${slide.text}</p>`;
-  $('tutorialDots').innerHTML = TUTORIAL_SLIDES.map((_, i) => `<span class="${i === tutorialIndex ? 'on' : ''}"></span>`).join('');
-  $('tutorialPrev').disabled = tutorialIndex === 0;
-  $('tutorialNext').textContent = last ? 'Terminar' : 'Siguiente';
+function tourVisibleSteps() {
+  return TOUR_STEPS.filter(step => {
+    const el = document.querySelector(step.target);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
 }
 
-function openTutorial(persist) {
-  tutorialIndex = 0;
-  tutorialPersist = persist;
-  renderTutorial();
-  setModalOpen('tutorialModal', true);
+function positionTour() {
+  if (!tourActive) return;
+  const steps = tourVisibleSteps();
+  if (!steps.length) { closeTour(); return; }
+  if (tourIndex >= steps.length) tourIndex = steps.length - 1;
+  const step = steps[tourIndex];
+  const el = document.querySelector(step.target);
+  const r = el.getBoundingClientRect();
+  const hl = $('tourHighlight');
+  const pad = 6;
+  hl.style.left = `${r.left - pad}px`;
+  hl.style.top = `${r.top - pad}px`;
+  hl.style.width = `${r.width + pad * 2}px`;
+  hl.style.height = `${r.height + pad * 2}px`;
+
+  const card = $('tourCard');
+  const arrow = $('tourArrow');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cardW = Math.min(300, vw - 24);
+  card.style.width = `${cardW}px`;
+  $('tourText').textContent = step.text;
+  $('tourCount').textContent = `${tourIndex + 1} de ${steps.length}`;
+  $('tourNext').textContent = tourIndex === steps.length - 1 ? 'Terminar' : 'Siguiente';
+
+  const above = r.top > 190;
+  const cx = Math.min(Math.max(r.left + r.width / 2, 24), vw - 24);
+  // Flecha: encima del elemento apuntando hacia abajo, o debajo apuntando hacia arriba.
+  arrow.className = `tour-arrow ${above ? 'down' : 'up'}`;
+  arrow.style.left = `${cx}px`;
+  arrow.style.top = above ? `${r.top - pad - 34}px` : `${r.bottom + pad + 4}px`;
+  const cardLeft = Math.min(Math.max(cx - cardW / 2, 12), vw - cardW - 12);
+  card.style.left = `${cardLeft}px`;
+  card.style.top = above ? `${Math.max(12, r.top - pad - 34 - card.offsetHeight - 14)}px` : `${Math.min(vh - card.offsetHeight - 12, r.bottom + pad + 44)}px`;
+  $('tourPrev').disabled = tourIndex === 0;
 }
 
-function closeTutorial() {
-  setModalOpen('tutorialModal', false);
-  if (tutorialPersist) {
-    tutorialPersist = false;
+function startTour(persist) {
+  tourIndex = 0;
+  tourPersist = persist;
+  tourActive = true;
+  $('tourOverlay').classList.remove('hidden');
+  positionTour();
+}
+
+function closeTour() {
+  tourActive = false;
+  $('tourOverlay').classList.add('hidden');
+  if (tourPersist) {
+    tourPersist = false;
     fetch(`${API}/mobility/driver/tutorial/seen`, { method: 'POST', headers: h() }).catch(() => {});
   }
 }
@@ -3175,22 +3213,25 @@ async function maybeShowTutorial() {
     const r = await fetch(`${API}/mobility/driver/tutorial`, { headers: h() });
     if (!r.ok) return;
     const data = await r.json();
-    if (!data.seen) openTutorial(true);
-  } catch (e) { /* sin conexión: no se muestra, se intenta en el próximo ingreso */ }
+    if (!data.seen) startTour(true);
+  } catch (e) { /* sin conexión: se intenta en el próximo ingreso */ }
 }
 
-$('tutorialNext').onclick = () => {
-  if (tutorialIndex >= TUTORIAL_SLIDES.length - 1) { closeTutorial(); return; }
-  tutorialIndex += 1;
-  renderTutorial();
+$('tourNext').onclick = () => {
+  if (tourIndex >= visibleCount() - 1) { closeTour(); return; }
+  tourIndex += 1;
+  positionTour();
 };
-$('tutorialPrev').onclick = () => {
-  if (tutorialIndex === 0) return;
-  tutorialIndex -= 1;
-  renderTutorial();
+$('tourPrev').onclick = () => {
+  if (tourIndex === 0) return;
+  tourIndex -= 1;
+  positionTour();
 };
-$('tutorialSkip').onclick = closeTutorial;
+$('tourSkip').onclick = closeTour;
 $('tutorialReplay').onclick = () => {
   setModalOpen('settingsModal', false);
-  openTutorial(false);
+  startTour(false);
 };
+window.addEventListener('resize', positionTour);
+
+function visibleCount() { return tourVisibleSteps().length; }

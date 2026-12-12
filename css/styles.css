@@ -2107,16 +2107,18 @@ html[data-theme="dark"] .history-card #tripsHistorySearch.settings-preview {
   color: #fff;
 }
 
-/* Tutorial de primer ingreso (conductor) */
-.tutorial-card { width: min(100%, 380px); }
-.tutorial-body { min-height: 150px; display: grid; gap: 10px; align-content: center; padding: 6px 2px; }
-.tutorial-body .tutorial-icon { font-size: 40px; line-height: 1; }
-.tutorial-body h3 { margin: 0; font-size: 1.1rem; }
-.tutorial-body p { margin: 0; line-height: 1.45; opacity: .9; }
-.tutorial-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0; }
-.tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(127,127,127,.4); }
-.tutorial-dots span.on { background: #e8003d; }
-.tutorial-actions { display: flex; gap: 8px; }
-.tutorial-actions > button { flex: 1; min-height: 42px; border-radius: 10px; font-weight: 800; }
+/* Recorrido guiado de primer ingreso (conductor) */
+.tour-overlay { position: fixed; inset: 0; z-index: 2147483000; }
+.tour-overlay.hidden { display: none !important; }
+.tour-highlight { position: fixed; border: 2px solid #e8003d; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.62); pointer-events: none; transition: all .25s ease; }
+.tour-arrow { position: fixed; transform: translateX(-50%); width: 0; height: 0; pointer-events: none; }
+.tour-arrow.down { border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 16px solid #e8003d; margin-top: 0; }
+.tour-arrow.up { border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 16px solid #e8003d; }
+.tour-card { position: fixed; padding: 16px; border-radius: 16px; background: #fff; color: #0f1923; box-shadow: 0 12px 30px rgba(0,0,0,.35); transition: all .25s ease; }
+html[data-theme="dark"] .tour-card { background: #1b2430; color: #f5f5f5; }
+.tour-count { font-size: 12px; font-weight: 800; color: #e8003d; margin-bottom: 6px; }
+.tour-card p { margin: 0 0 14px; line-height: 1.45; font-size: 15px; }
+.tour-actions { display: flex; gap: 8px; }
+.tour-actions > button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 10px; font-weight: 800; font-size: 14px; white-space: nowrap; }
 .tutorial-primary { border: 0; background: #e8003d; color: #fff; }
 .tutorial-primary:hover { background: #c40033; }
