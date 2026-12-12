@@ -2268,3 +2268,7 @@ body.trip-active .primary-actions > button,
 body.trip-active .btn-finish, body.trip-active .btn-primary {
   min-height: 58px !important; font-size: 17px !important; font-weight: 900 !important; letter-spacing: .02em !important; text-transform: uppercase !important; border-radius: 14px !important;
 }
+
+/* Viaje activo: más aire debajo de los botones */
+body.trip-active .sheet-inner { padding-bottom: calc(max(24px, env(safe-area-inset-bottom)) + 8px) !important; }
+body.trip-active .primary-actions { margin-bottom: 8px !important; }
