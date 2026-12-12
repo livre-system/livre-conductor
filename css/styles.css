@@ -1620,8 +1620,8 @@ body[data-theme="light"] .operational-panel-button[data-operational-status="out_
   color: #b30031;
 }
 body[data-theme="light"] .active-status {
-  background: linear-gradient(100deg, #e4f8f3, #f4fbfa);
-  border-color: #8bdac9;
+  background: #fff1f4;
+  border-color: #e8003d55;
 }
 body[data-theme="light"] .trip-summary {
   background: linear-gradient(145deg, #fff, #f7f8fa);
@@ -1917,8 +1917,8 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 .active-trip .active-status.amber .active-status-text { color: #e8003d !important; }
 .active-trip .active-status-dot,
 .active-trip .active-status.amber .active-status-dot {
-  background: #35d0b0 !important;
-  box-shadow: 0 0 0 4px #35d0b044 !important;
+  background: #e8003d !important;
+  box-shadow: 0 0 0 4px #e8003d44 !important;
 }
 
 /* Tarjeta de oferta: jerarquía clara y lectura rápida al volante. */
@@ -1973,7 +1973,7 @@ body.trip-active .topbar .header-icon-button { display: grid; place-items: cente
 #sheet.empty-state .operational-panel { display: block !important; visibility: visible !important; position: fixed !important; left: 24px !important; right: auto !important; bottom: 24px !important; width: min(620px,calc(100vw - 48px)) !important; z-index: 35 !important; pointer-events: auto !important; }
 #sheet.empty-state .operational-panel-buttons { display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
 #sheet.alert-mode { border-top: 3px solid #e8003d; }
-#sheet.active-mode { border-top: 3px solid #35d0b0; }
+#sheet.active-mode { border-top: 3px solid #e8003d; }
 #appView::after { content: none; }
 @media (max-width: 759px) { #sheet.empty-state .operational-panel { left: 10px !important; right: 10px !important; bottom: max(10px,env(safe-area-inset-bottom)) !important; width: auto !important; } }
 
