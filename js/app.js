@@ -754,6 +754,38 @@ const ACTION_LABEL = {
   in_progress: '✓ FINALIZAR VIAJE',
 };
 
+// Paradas del viaje (cargadas desde el backend; se muestran en el resumen del viaje activo)
+const tripStopsCache = {};
+const tripStopsRequested = new Set();
+
+function stopsRowsHtml(t) {
+  const stops = tripStopsCache[t.id];
+  if (!stops || !stops.length) return '';
+  return stops.map((st) => `
+        <div class="trip-row">
+          <span class="trip-row-icon">🛑</span>
+          <div class="trip-row-text">
+            <small>Parada ${esc(String(st.position))}</small>
+            ${esc(shortAddress(st.address))}
+          </div>
+        </div>`).join('');
+}
+
+async function loadTripStops(tripId) {
+  if (!tripId || tripStopsRequested.has(String(tripId))) return;
+  tripStopsRequested.add(String(tripId));
+  try {
+    const r = await fetch(`${API}/mobility/driver/trips/${encodeURIComponent(tripId)}/stops?_=${Date.now()}`, { headers: h(), cache: 'no-store' });
+    if (!r.ok) { tripStopsRequested.delete(String(tripId)); return; }
+    const stops = await r.json();
+    const before = JSON.stringify(tripStopsCache[tripId] || []);
+    tripStopsCache[tripId] = Array.isArray(stops) ? stops : [];
+    if (JSON.stringify(tripStopsCache[tripId]) !== before) render();
+  } catch (_) {
+    tripStopsRequested.delete(String(tripId));
+  }
+}
+
 function render() {
   clearNotice();
 
@@ -856,6 +888,7 @@ function render() {
   if (isCompleted)   statusHtml = `<div class="active-status"><span class="active-status-dot" style="background:#8b8d96;box-shadow:none"></span><span class="active-status-text" style="color:#8b8d96">Viaje finalizado</span></div>`;
 
   const toPickup = isEnRoute || isArriving;
+  loadTripStops(t.id);
   const activeAddressLabel = toPickup ? 'Busca al pasajero' : 'Llevalo a su destino';
   const activeAddress = toPickup ? t.origin : t.destination;
 
@@ -891,6 +924,7 @@ function render() {
             ${esc(shortAddress(t.destination))}
           </div>
         </div>
+        ${stopsRowsHtml(t)}
       </div>
 
       ${!isCompleted ? driverFareHtml(t) : ''}
