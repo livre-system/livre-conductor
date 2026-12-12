@@ -412,7 +412,7 @@ button, input, select { touch-action: manipulation; }
 }
 .route-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .route-legend-swatch { width: 24px; height: 5px; display: inline-block; border-radius: 999px; }
-.route-legend-swatch.pickup { background: #22c7f5; }
+.route-legend-swatch.pickup { background: #ff4d6d; }
 .route-legend-swatch.trip { background: #f43f5e; }
 
 .map-toolbar {
@@ -438,8 +438,8 @@ button, input, select { touch-action: manipulation; }
   box-shadow: 0 10px 24px rgba(0, 0, 0, .25);
   cursor: pointer;
 }
-.map-tool:hover, .map-tool.active { border-color: #22c7f5; color: #fff; background: rgba(8, 47, 73, .94); }
-.map-tool:focus-visible { outline: 2px solid #22c7f5; outline-offset: 2px; }
+.map-tool:hover, .map-tool.active { border-color: #e8003d; color: #fff; background: rgba(8, 47, 73, .94); }
+.map-tool:focus-visible { outline: 2px solid #e8003d; outline-offset: 2px; }
 
 .route-guidance {
   position: absolute;
@@ -742,7 +742,7 @@ button, input, select { touch-action: manipulation; }
 .livre-driver-vehicle-marker span { display: block; transform: translateY(-2px); }
 .passenger-car-art { position: relative; display: block; width: 42px; height: 30px; margin-top: 6px; transform: rotate(-8deg) scale(1.2); transform-origin: center; }
 .passenger-car-art::before { content: ''; position: absolute; left: 3px; top: 10px; width: 36px; height: 16px; border-radius: 9px 9px 6px 6px; background: #101820; border: 2px solid #fff; box-shadow: 0 2px 4px #0008; }
-.passenger-car-art::after { content: ''; position: absolute; left: 11px; top: 3px; width: 20px; height: 13px; border-radius: 7px 7px 2px 2px; background: #087f83; border: 2px solid #fff; }
+.passenger-car-art::after { content: ''; position: absolute; left: 11px; top: 3px; width: 20px; height: 13px; border-radius: 7px 7px 2px 2px; background: #e8003d; border: 2px solid #fff; }
 .passenger-car-art i, .passenger-car-art b { position: absolute; z-index: 2; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: #111; border: 1px solid #fff; }
 .passenger-car-art i { left: 7px; } .passenger-car-art b { right: 7px; }
 

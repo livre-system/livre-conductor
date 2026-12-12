@@ -1629,7 +1629,7 @@ async function loadTripTrace() {
     if (!map || !showOwnTrace) return true;
     if (ownTraceLine) ownTraceLine.setLatLngs(ownTracePoints);
     else ownTraceLine = L.polyline(ownTracePoints, {
-      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#22c7f5', weight: 6, opacity: 0.95,
+      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff', weight: 6, opacity: 0.95,
       lineCap: 'round', lineJoin: 'round',
     }).addTo(map);
     return true;
@@ -1680,7 +1680,7 @@ function toggleOwnTrace() {
     else map.removeLayer(ownTraceLine);
   } else if (showOwnTrace && map && ownTracePoints.length > 1) {
     ownTraceLine = L.polyline(ownTracePoints, {
-      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#22c7f5',
+      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff',
       weight: 6, opacity: 0.95, lineCap: 'round', lineJoin: 'round',
     }).addTo(map);
   }
@@ -1761,7 +1761,7 @@ function updateRouteDeviation(lat, lng, accuracy = null) {
   else if (distanceM > warningLimit) routeDeviation.level = previous === 'off_route' && routeDeviation.consecutive > 0 ? 'off_route' : 'warning';
   else if (routeDeviation.consecutive === 0) routeDeviation.level = 'ok';
   const color = routeDeviation.level === 'off_route' ? '#ef4444'
-    : routeDeviation.level === 'warning' ? '#f59e0b' : '#22c7f5';
+    : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff';
   if (ownTraceLine) ownTraceLine.setStyle({ color });
   updateRouteDeviationUi();
   if (routeDeviation.level !== previous && routeDeviation.level === 'off_route') {
@@ -1901,8 +1901,8 @@ async function loadTripRoute(phase) {
     routeDeviation = { level: 'unknown', distanceM: null, consecutive: 0 };
     renderRouteGuidance();
     map.invalidateSize({ pan: false });
-      const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#087f83" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
-    const svgOrigin = '<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="17" fill="#087f83" stroke="#fff" stroke-width="3"/><circle cx="19" cy="19" r="6" fill="#fff"/><circle cx="19" cy="19" r="3" fill="#087f83"/></svg>';
+      const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#e8003d" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
+    const svgOrigin = '<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="17" fill="#e8003d" stroke="#fff" stroke-width="3"/><circle cx="19" cy="19" r="6" fill="#fff"/><circle cx="19" cy="19" r="3" fill="#e8003d"/></svg>';
     const svgDest = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46"><path d="M18 0C8.06 0 0 8.06 0 18c0 12.44 18 28 18 28S36 30.44 36 18C36 8.06 27.94 0 18 0z" fill="#e8003d"/><circle cx="18" cy="18" r="8" fill="#fff"/><circle cx="18" cy="18" r="4" fill="#e8003d"/></svg>';
     const taxiIcon = L.divIcon({ html: passengerCarSvg, className: 'passenger-car-icon', iconSize: [44, 44], iconAnchor: [22, 22] });
       const existingEndpointMarkers = map._livreRouteEndpointMarkers || [];
@@ -2012,7 +2012,7 @@ function appendOwnTracePoint(lat, lng) {
   if (!showOwnTrace) return;
   if (!ownTraceLine) {
     ownTraceLine = L.polyline(ownTracePoints, {
-      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#22c7f5', weight: 6, opacity: 0.95,
+      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff', weight: 6, opacity: 0.95,
       lineCap: 'round', lineJoin: 'round',
     }).addTo(map);
   } else {
@@ -2056,12 +2056,12 @@ function applyCloudTripLocation(trip) {
 function vehicleColorForStatus(status) {
   if (status === 'out_of_service') return '#e8003d';
   if (status === 'unavailable') return '#8f98a3';
-  return '#087f83';
+  return '#e8003d';
 }
 
 function passengerCarSvgForStatus(status = operationalStatus) {
   const color = vehicleColorForStatus(status);
-  return passengerCarSvg.replace(/fill="#087f83"/g, `fill="${color}"`);
+  return passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
 }
 
 function vehicleIconForStatus(status = operationalStatus) {
@@ -2093,7 +2093,7 @@ function setMapMarker(lat, lng, accuracy = null) {
   if (followOwnLocation) map.setView(pos, Math.max(map.getZoom(), 15));
 }
 
-const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#087f83" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
+const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#e8003d" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
 function updateOwnMarkerStyle() {
   if (!marker) return;
   marker.setIcon(vehicleIconForStatus());
@@ -2131,7 +2131,7 @@ function driverPopupHtml(driver, current = false) {
 function otherDriverIcon(driver = {}) {
   const status = String(driver.operationalStatus || '').toLowerCase();
   const color = vehicleColorForStatus(status || 'available');
-  const svg = passengerCarSvg.replace(/fill="#087f83"/g, `fill="${color}"`);
+  const svg = passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
   return L.divIcon({
     className: 'passenger-car-icon other-driver-car-icon',
     html: svg,
