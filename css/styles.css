@@ -2183,3 +2183,46 @@ html[data-theme="dark"] body.trip-active .active-status {
 /* Barra de estado del viaje en tema oscuro: superficie oscura de Operaciones, texto blanco, acento rojo */
 html:not([data-theme="light"]) .active-status { background: #151a22 !important; border-color: #e8003d66 !important; border-radius: 12px !important; }
 html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; }
+
+/* ── Tipografía y controles 2026 (alineado con Operaciones) ───────────────── */
+@font-face { font-family: "LivreInter"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "LivreInter"; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "LivreInter"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "LivreInter"; font-weight: 800; font-style: normal; font-display: swap; src: url("../assets/fonts/inter-latin-800-normal.woff2") format("woff2"); }
+
+:root, body, .sheet, .sheet *, .alert-card, .alert-card *, .trip-card, .trip-card * {
+  font-family: "LivreInter", Inter, system-ui, sans-serif !important;
+}
+/* Botones de viaje: mismo alto, ancho completo, radio de marca y sin deformarse */
+.sheet .btn-primary, .sheet .btn-accept, .sheet .btn-reject, .sheet .btn-arrived,
+.sheet .btn-next, .sheet .btn-finish, .sheet .btn-danger, .sheet .btn-secondary,
+.trip-card .btn-primary, .trip-card .btn-finish, .trip-card .btn-next {
+  min-height: 52px !important;
+  height: auto !important;
+  width: 100% !important;
+  padding: 0 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 14px !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.02em !important;
+  line-height: 1 !important;
+  text-transform: none !important;
+  transform: none !important;
+  white-space: nowrap !important;
+}
+.sheet .btn-accept { background: #e8003d !important; color: #fff !important; }
+.sheet .btn-reject { background: #151a22 !important; color: #e6e9ef !important; border: 1px solid #ffffff22 !important; }
+/* Etiquetas pequeñas (DESTINO, RETIRO): legibles en tema oscuro */
+.sheet .stop-label, .sheet small, .route-guidance-kicker, .route-guidance-address-label {
+  color: #c9ced8 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  opacity: 1 !important;
+}
+/* Barra de estado del viaje: tarjeta limpia y sin rosado */
+.active-status { padding: 12px 14px !important; border-radius: 14px !important; }

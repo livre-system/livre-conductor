@@ -1918,9 +1918,9 @@ async function loadTripRoute(phase) {
       const layer = routeLayers[routePhase];
       const active = routePhase === phase;
       layer.casing = L.polyline(layer.points, {
-        color: active ? (routePhase === 'pickup' ? '#7a0020' : '#9d1237') : '#b0bec5',
-        weight: active ? 8 : 4,
-        opacity: active ? 0.15 : 0.55,
+        color: routePhase === 'pickup' ? '#0b0f14' : (active ? '#9d1237' : '#b0bec5'),
+        weight: active ? 9 : 5,
+        opacity: routePhase === 'pickup' ? 0.55 : (active ? 0.15 : 0.55),
         lineCap: 'round',
         lineJoin: 'round',
         smoothFactor: 0.1,
@@ -1928,13 +1928,13 @@ async function loadTripRoute(phase) {
       }).addTo(map);
       layer.line = L.polyline(layer.points, {
         color: routePhase === 'pickup' ? '#ffffff' : '#e8003d',
-        weight: active ? 5 : 4,
+        weight: active ? 6 : 4,
         opacity: active ? 1 : 0.7,
         lineCap: 'round',
         lineJoin: 'round',
         smoothFactor: 0.1,
-        // Pickup (conductor → pasajero): punteado blanco. Viaje: sólido rojo cuando está activo.
-        dashArray: routePhase === 'pickup' ? '2 8' : (active ? null : '8 6'),
+        // Pickup (conductor → pasajero): sólido blanco con borde oscuro. Viaje: rojo, sólido si está activo.
+        dashArray: active || routePhase === 'pickup' ? null : '8 6',
       }).addTo(map);
     });
     routeCasing = routeLayers[phase].casing;
