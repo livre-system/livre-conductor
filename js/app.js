@@ -79,6 +79,8 @@ let authEpoch   = 0;
 let trips       = [];
 let selected    = null;
 let lastCancelledTrip = null;
+// Último cambio de estado pedido por el conductor (para no confundir un "Failed to fetch" al finalizar con una cancelación).
+let lastDriverStatusRequest = null;
 let emptyTripsReads = 0;
 let pendingNativeTripRetryTimer = null;
 let pendingNativeTripRetryCount = 0;
@@ -1155,7 +1157,18 @@ async function loadTrips() {
     // Cancelado desde el dashboard: el backend deja de listarlo. Si el viaje activo desaparece, se trata como cancelado.
     const selectedMissing = selected && isActiveTrip(selected) && !nextTrips.some(t => String(t.id) === String(selected.id));
     const selectedCancelled = selected && (selectedMissing || nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled'));
-    if (selectedCancelled) {
+    // Si el conductor acaba de finalizar este viaje (aunque la respuesta se haya perdido), no es una cancelación del pasajero.
+    const driverFinishedSelected = selectedCancelled && selected && lastDriverStatusRequest
+      && lastDriverStatusRequest.tripId === String(selected.id)
+      && lastDriverStatusRequest.status === 'completed'
+      && selectedMissing && !nextTrips.some(t => String(t.id) === String(selected.id) && t.status === 'cancelled');
+    if (driverFinishedSelected) {
+      selected = { ...selected, status: 'completed' };
+      lastDriverStatusRequest = null;
+      emptyTripsReads = 0;
+      clearTripRoute();
+      render();
+    } else if (selectedCancelled) {
       stopTripAlert();
       openCancellationPopup('Viaje cancelado', 'El pasajero canceló el viaje.');
       addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.', false);
@@ -1248,6 +1261,7 @@ async function changeStatus(status, tripId = selected?.id) {
   // ── REAL ────────────────────────────────────────────────────
   if (tripId == null) return false;
   const normalizedTripId = String(tripId);
+  lastDriverStatusRequest = { tripId: normalizedTripId, status, at: Date.now() };
   try {
     const r = await fetch(`${API}/mobility/driver/trips/${encodeURIComponent(normalizedTripId)}/status`, {
       method: 'POST',
