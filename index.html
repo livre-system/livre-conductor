@@ -158,6 +158,18 @@
     <label class="settings-field" for="fontScaleRange">Tamaño de objetos <output id="fontScaleValue">100%</output>
       <input id="fontScaleRange" type="range" min="12" max="18" step="1" value="16">
     </label>
+    <button id="tutorialReplay" class="settings-preview" type="button">Ver tutorial de nuevo</button>
+  </div>
+</div>
+<div id="tutorialModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tutorialTitle">
+  <div class="settings-card tutorial-card">
+    <div class="settings-heading"><h2 id="tutorialTitle">Bienvenido a Livre</h2><button id="tutorialSkip" class="settings-close" type="button" aria-label="Cerrar">×</button></div>
+    <div id="tutorialBody" class="tutorial-body"></div>
+    <div id="tutorialDots" class="tutorial-dots"></div>
+    <div class="tutorial-actions">
+      <button id="tutorialPrev" class="settings-preview" type="button">Atrás</button>
+      <button id="tutorialNext" class="tutorial-primary" type="button">Siguiente</button>
+    </div>
   </div>
 </div>
 
@@ -167,6 +179,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261211-06"></script>
+  <script src="js/app.js?v=conductor-20261212-tutorial"></script>
 </body>
 </html>
