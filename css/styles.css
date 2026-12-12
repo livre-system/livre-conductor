@@ -2251,3 +2251,11 @@ html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; 
 .route-guidance-metrics small { font-size: 11px; color: #94a3b8; }
 .route-guidance-fare { color: #ffffff !important; }
 .route-guidance-service { color: #ff6b8a !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Tarjeta de viaje (abajo): datos del viaje y etiqueta DESTINO legible */
+.trip-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.trip-info-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 10px; border: 1px solid #ffffff1f; border-radius: 12px; background: #0f141c; }
+.trip-info-cell small { color: #c9ced8; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-info-cell strong { color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.active-compact-destination small { color: #ffffff !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: .06em !important; }
+.active-compact-destination { color: #ffffff !important; font-size: 16px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
