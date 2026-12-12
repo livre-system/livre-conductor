@@ -869,7 +869,7 @@ function render() {
       <div class="active-compact-summary" aria-label="Resumen del viaje activo">
         <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}</span>
         ${!isCompleted && (t.driver_fare ?? t.fare) != null ? `<span class="active-compact-mid"><small>${esc(serviceTypeLabel(t) || 'Tarifa')}</small><strong>${money(t.driver_fare ?? t.fare)}</strong></span>` : ''}
-        ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para buscar' : 'Para llegar'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
+        ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 
       ${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<div class="passenger-card"><strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}</div>` : ""}
@@ -1802,7 +1802,7 @@ function activeTripInfoHtml(t, toPickup) {
   const duration = routeSummary?.duration_min != null ? formatRouteDuration(routeSummary.duration_min) : '—';
   return `<div class="trip-info-grid">
     <div class="trip-info-cell"><small>${service ? esc(service) : 'Servicio'}</small><strong>${fare != null ? money(fare) : 'Sin importe'}</strong></div>
-    <div class="trip-info-cell"><small>${toPickup ? 'Para buscar' : 'Para llegar'}</small><strong id="activeTripKm">${formatRouteDistance(km)}</strong></div>
+    <div class="trip-info-cell"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(km)}</strong></div>
     <div class="trip-info-cell"><small>Estimado</small><strong>${esc(duration)}</strong></div>
   </div>`;
 }
