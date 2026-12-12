@@ -854,7 +854,7 @@ function render() {
   if (isCompleted)   statusHtml = `<div class="active-status"><span class="active-status-dot" style="background:#8b8d96;box-shadow:none"></span><span class="active-status-text" style="color:#8b8d96">Viaje finalizado</span></div>`;
 
   const toPickup = isEnRoute || isArriving;
-  const activeAddressLabel = toPickup ? 'Retiro del cliente' : 'Destino';
+  const activeAddressLabel = toPickup ? 'Busca al pasajero' : 'Llevalo a su destino';
   const activeAddress = toPickup ? t.origin : t.destination;
 
   let primaryBtn = '';
