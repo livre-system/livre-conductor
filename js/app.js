@@ -1918,7 +1918,7 @@ async function loadTripRoute(phase) {
       const layer = routeLayers[routePhase];
       const active = routePhase === phase;
       layer.casing = L.polyline(layer.points, {
-        color: active ? (routePhase === 'pickup' ? '#055e61' : '#9d1237') : '#b0bec5',
+        color: active ? (routePhase === 'pickup' ? '#7a0020' : '#9d1237') : '#b0bec5',
         weight: active ? 8 : 4,
         opacity: active ? 0.15 : 0.55,
         lineCap: 'round',
@@ -1927,7 +1927,7 @@ async function loadTripRoute(phase) {
         dashArray: active ? null : '8 6',
       }).addTo(map);
       layer.line = L.polyline(layer.points, {
-        color: routePhase === 'pickup' ? '#087f83' : '#e8003d',
+        color: routePhase === 'pickup' ? '#ff4d6d' : '#e8003d',
         weight: active ? 5 : 4,
         opacity: active ? 1 : 0.55,
         lineCap: 'round',
