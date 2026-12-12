@@ -2259,3 +2259,18 @@ html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; 
 .trip-info-cell strong { color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .active-compact-destination small { color: #ffffff !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: .06em !important; }
 .active-compact-destination { color: #ffffff !important; font-size: 16px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+
+/* Viaje activo: panel de abajo con espacio para los datos del viaje (en columna, sin cortar) */
+body.trip-active .sheet.active-mode { height: auto !important; max-height: min(360px, 48dvh) !important; overflow: auto !important; }
+body.trip-active .sheet.active-mode .sheet-inner { display: flex !important; flex-direction: column !important; gap: 10px !important; overflow: visible !important; padding: 12px 14px max(12px, env(safe-area-inset-bottom)) !important; }
+body.trip-active .sheet.active-mode .active-trip { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+body.trip-active .sheet.active-mode .active-compact-summary { display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; grid-column: auto !important; grid-row: auto !important; }
+body.trip-active .sheet.active-mode .active-compact-fare { display: none !important; }
+body.trip-active .sheet.active-mode .trip-info-grid { margin: 0 !important; }
+body.trip-active .sheet.active-mode .primary-actions { display: block !important; }
+body.trip-active .sheet.active-mode .primary-actions > button { width: 100% !important; }
+body.trip-active .sheet.active-mode .passenger-card { background: #151a22 !important; border: 1px solid #ffffff1f !important; border-radius: 12px !important; color: #ffffff !important; padding: 10px 12px !important; }
+body.trip-active .sheet.active-mode .passenger-card strong,
+body.trip-active .sheet.active-mode .passenger-card { color: #ffffff !important; }
+body.trip-active .sheet.active-mode .passenger-card small, body.trip-active .sheet.active-mode .passenger-card a { color: #c9ced8 !important; }
+body.trip-active .sheet.active-mode .sheet-inner { max-width: 720px; margin: 0 auto; width: 100%; }
