@@ -866,10 +866,9 @@ function render() {
   inner.innerHTML = `
     <div class="active-trip">
       ${statusHtml}
-      ${isCompleted ? '' : activeTripInfoHtml(t, toPickup)}
       <div class="active-compact-summary" aria-label="Resumen del viaje activo">
-        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}</span>
-        ${!isCompleted ? driverFareHtml(t).replace('class="fare-row"', 'class="active-compact-fare"') : ''}
+        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}${!isCompleted && (t.driver_fare ?? t.fare) != null ? `<em class="active-compact-service">${esc(serviceTypeLabel(t) || '')} · ${money(t.driver_fare ?? t.fare)}</em>` : ''}</span>
+        ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para buscar' : 'Para llegar'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 
       ${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<div class="passenger-card"><strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}</div>` : ""}

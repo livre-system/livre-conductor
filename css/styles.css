@@ -2272,3 +2272,13 @@ body.trip-active .btn-finish, body.trip-active .btn-primary {
 /* Viaje activo: más aire debajo de los botones */
 body.trip-active .sheet-inner { padding-bottom: calc(max(24px, env(safe-area-inset-bottom)) + 8px) !important; }
 body.trip-active .primary-actions { margin-bottom: 8px !important; }
+
+/* Viaje activo: km como cuenta regresiva a la derecha, alineado con el resto */
+body.trip-active .trip-info-grid { display: none !important; }
+body.trip-active .active-compact-km { display: grid; justify-items: end; gap: 2px; }
+body.trip-active .active-compact-km small { color: #c9ced8 !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body.trip-active .active-compact-km strong { color: #ffffff !important; font-size: 22px !important; font-weight: 900 !important; letter-spacing: -.02em !important; white-space: nowrap; }
+body.trip-active .active-compact-service { display: block; font-style: normal; color: #c9ced8 !important; font-size: 12px !important; font-weight: 800 !important; margin-top: 2px; }
+body.trip-active .active-compact-destination { font-size: 14px !important; font-weight: 800 !important; }
+body.trip-active .active-status-text { font-size: 16px !important; }
+body.trip-active .active-compact-summary { align-items: center !important; }
