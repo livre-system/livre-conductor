@@ -2066,3 +2066,30 @@ html[data-theme="dark"] .settings-preview, html[data-theme="dark"] .settings-sav
 .header-icon-button { border-radius: 10px; background: #0f1923; color: #fff; border: 0; }
 html[data-theme="dark"] .header-icon-button { background: #1c2d3c; }
 
+
+/* ===== Look Operaciones: estado Disponible y menús de Ajustes ===== */
+.operational-panel-button[data-operational-status="available"].selected {
+  background: #0f1923 !important;
+  border-color: #0f1923 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px #0f19233d !important;
+}
+.operational-panel-button[data-operational-status="available"].selected .operational-dot,
+.operational-panel-button[data-operational-status="available"].selected::before {
+  background: #fff !important;
+  box-shadow: none !important;
+}
+select {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 14px;
+  border-radius: 10px;
+  border: 1px solid #d7dde3;
+  padding: 10px 12px;
+  color: #0f1923;
+  background-color: #fff;
+}
+body.dark select, [data-theme="dark"] select, .dark select {
+  background-color: #1a2431;
+  color: #fff;
+  border-color: #2e3b4d;
+}
