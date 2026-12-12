@@ -5,7 +5,7 @@
 
 /* Passenger visual suite: same palette and map controls as pasajeros. */
 :root {
-  --passenger-teal: #087f83;
+  --passenger-teal: #e8003d;
   --passenger-pink: #e8003d;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
   --suite-shadow: 0 10px 30px rgba(15, 25, 35, .12);
@@ -68,7 +68,7 @@ body { font-family: var(--suite-font); }
   --sheet-h:   min(220px, calc(100dvh - 140px)); /* evita tapar el mapa en pantallas bajas */
   --alert-h:   min(85dvh, calc(100dvh - 76px));   /* deja visible la barra superior */
   --transition: .32s cubic-bezier(.4, 0, .2, 1);
-  --passenger-teal: #087f83;
+  --passenger-teal: #e8003d;
   --passenger-pink: #e8003d;
   --passenger-map-bg: #d8e1e5;
   --suite-font: Inter, ui-sans-serif, system-ui, sans-serif;
@@ -2048,3 +2048,22 @@ body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { ba
 
 
 .passenger-phone-link { color: inherit; font-weight: 700; text-decoration: underline; }
+
+/* ===== Look Operaciones: encabezado, botones, tarjetas y ajustes ===== */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+:root, body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.settings-card, .history-card, .trip-card, .panel, .card {
+  border-radius: 14px; border: 1px solid #f3c6d0; box-shadow: 0 2px 8px #0f19230a;
+}
+html[data-theme="dark"] .settings-card, html[data-theme="dark"] .history-card { border-color: #3a1a24; }
+.settings-heading h2, .history-card h2 { font-weight: 700; letter-spacing: -.01em; }
+.settings-field { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; font-weight: 600; color: #64737d; }
+.settings-preview, .settings-save, .btn-next {
+  border-radius: 10px; font-weight: 600; letter-spacing: .04em; font-size: 13px;
+}
+.settings-preview, .settings-save { background: #0f1923; color: #fff; border: 0; }
+html[data-theme="dark"] .settings-preview, html[data-theme="dark"] .settings-save { background: #e8003d; }
+.btn-next { text-transform: uppercase; box-shadow: none; }
+.header-icon-button { border-radius: 10px; background: #0f1923; color: #fff; border: 0; }
+html[data-theme="dark"] .header-icon-button { background: #1c2d3c; }
+
