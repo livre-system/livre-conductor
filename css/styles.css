@@ -2183,3 +2183,15 @@ html[data-theme="dark"] body.trip-active .active-status {
 /* Barra de estado del viaje en tema oscuro: superficie oscura de Operaciones, texto blanco, acento rojo */
 html:not([data-theme="light"]) .active-status { background: #151a22 !important; border-color: #e8003d66 !important; border-radius: 12px !important; }
 html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; }
+
+/* Barra del viaje: mismas fuente y escala que "Finalizar viaje"; etiqueta DESTINO más grande */
+.sheet .active-status-text, body.trip-active .active-status-text, .active-status .active-status-text {
+  font-family: "LivreInter", Inter, system-ui, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.02em !important;
+}
+.sheet .stop-label, .sheet small, .route-guidance-kicker, .route-guidance-address-label {
+  font-size: 13px !important;
+}
+.sheet .route-guidance-address, .route-guidance-address { font-size: 17px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
