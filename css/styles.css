@@ -2292,3 +2292,8 @@ body.trip-active .sheet.active-mode .active-compact-summary { grid-template-colu
 body.trip-active .active-compact-mid { display: grid; justify-items: center; gap: 2px; }
 body.trip-active .active-compact-mid small { color: #c9ced8 !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
 body.trip-active .active-compact-mid strong { color: #ffffff !important; font-size: 18px !important; font-weight: 900 !important; white-space: nowrap; }
+
+/* Viaje activo: tarifa centrada en la fila, destino a la izquierda y km a la derecha */
+body.trip-active .sheet.active-mode .active-compact-summary { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+body.trip-active .active-compact-mid { justify-self: center !important; }
+body.trip-active .active-compact-km { justify-self: end !important; }
