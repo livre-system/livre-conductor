@@ -2106,3 +2106,17 @@ html[data-theme="dark"] .history-card #tripsHistorySearch.settings-preview {
   background: #c40033;
   color: #fff;
 }
+
+/* Tutorial de primer ingreso (conductor) */
+.tutorial-card { width: min(100%, 380px); }
+.tutorial-body { min-height: 150px; display: grid; gap: 10px; align-content: center; padding: 6px 2px; }
+.tutorial-body .tutorial-icon { font-size: 40px; line-height: 1; }
+.tutorial-body h3 { margin: 0; font-size: 1.1rem; }
+.tutorial-body p { margin: 0; line-height: 1.45; opacity: .9; }
+.tutorial-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0; }
+.tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(127,127,127,.4); }
+.tutorial-dots span.on { background: #e8003d; }
+.tutorial-actions { display: flex; gap: 8px; }
+.tutorial-actions > button { flex: 1; min-height: 42px; border-radius: 10px; font-weight: 800; }
+.tutorial-primary { border: 0; background: #e8003d; color: #fff; }
+.tutorial-primary:hover { background: #c40033; }

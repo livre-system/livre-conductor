@@ -2613,6 +2613,7 @@ function openApp() {
   render();
   $('sheetInner').scrollTop = 0;
   initMap();
+  maybeShowTutorial();
   startNativeBackgroundLocation();
   startGps();
   // La tarjeta de viaje no depende de que el estado operativo responda:
@@ -3132,3 +3133,64 @@ window.addEventListener('focus', () => {
   }
 });
 if (token) openApp();
+
+/* ── Tutorial de primer ingreso ── */
+const TUTORIAL_SLIDES = [
+  { icon: '🚗', title: 'Bienvenido a Livre', text: 'Te muestro lo básico en menos de un minuto.' },
+  { icon: '🟢', title: 'Ponete disponible', text: 'En el panel de abajo tocá 🟢 Disponible para recibir viajes. Si no vas a trabajar, tocá ⚪ No disponible.' },
+  { icon: '✅', title: 'Aceptá y llegá al pasajero', text: 'Cuando entra un viaje suena el tono. Tocá ACEPTAR, seguí la ruta al pasajero y, al llegar, tocá LLEGUÉ.' },
+  { icon: '▶️', title: 'Iniciá y terminá el viaje', text: 'Con el pasajero arriba, tocá INICIAR VIAJE. Al bajarlo, tocá Finalizar viaje.' },
+  { icon: '💬', title: 'Chat y Livi', text: 'Podés escribirle al pasajero desde el chat del viaje. Livi te ayuda por voz con el botón del micrófono.' },
+  { icon: '📋', title: 'Mis viajes y ajustes', text: 'En 📋 ves tus viajes anteriores. En ⚙ podés cambiar el tono y el tema, y volver a ver este tutorial cuando quieras.' },
+];
+let tutorialIndex = 0;
+let tutorialPersist = false;
+
+function renderTutorial() {
+  const slide = TUTORIAL_SLIDES[tutorialIndex];
+  const last = tutorialIndex === TUTORIAL_SLIDES.length - 1;
+  $('tutorialBody').innerHTML = `<div class="tutorial-icon">${slide.icon}</div><h3>${slide.title}</h3><p>${slide.text}</p>`;
+  $('tutorialDots').innerHTML = TUTORIAL_SLIDES.map((_, i) => `<span class="${i === tutorialIndex ? 'on' : ''}"></span>`).join('');
+  $('tutorialPrev').disabled = tutorialIndex === 0;
+  $('tutorialNext').textContent = last ? 'Terminar' : 'Siguiente';
+}
+
+function openTutorial(persist) {
+  tutorialIndex = 0;
+  tutorialPersist = persist;
+  renderTutorial();
+  setModalOpen('tutorialModal', true);
+}
+
+function closeTutorial() {
+  setModalOpen('tutorialModal', false);
+  if (tutorialPersist) {
+    tutorialPersist = false;
+    fetch(`${API}/mobility/driver/tutorial/seen`, { method: 'POST', headers: h() }).catch(() => {});
+  }
+}
+
+async function maybeShowTutorial() {
+  try {
+    const r = await fetch(`${API}/mobility/driver/tutorial`, { headers: h() });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data.seen) openTutorial(true);
+  } catch (e) { /* sin conexión: no se muestra, se intenta en el próximo ingreso */ }
+}
+
+$('tutorialNext').onclick = () => {
+  if (tutorialIndex >= TUTORIAL_SLIDES.length - 1) { closeTutorial(); return; }
+  tutorialIndex += 1;
+  renderTutorial();
+};
+$('tutorialPrev').onclick = () => {
+  if (tutorialIndex === 0) return;
+  tutorialIndex -= 1;
+  renderTutorial();
+};
+$('tutorialSkip').onclick = closeTutorial;
+$('tutorialReplay').onclick = () => {
+  setModalOpen('settingsModal', false);
+  openTutorial(false);
+};
