@@ -2991,14 +2991,14 @@ function speakPassengerMessages(items) {
 }
 function initPassengerVoiceControls() {
   $('passengerMicButton').onclick = togglePassengerDictation;
-  const toggle = $('passengerSpeakToggle');
-  const syncToggle = () => toggle.setAttribute('aria-pressed', passengerSpeakEnabled() ? 'true' : 'false');
-  toggle.onclick = () => {
-    localStorage.setItem(PASSENGER_SPEAK_KEY, passengerSpeakEnabled() ? '0' : '1');
-    syncToggle();
-    if (!passengerSpeakEnabled() && 'speechSynthesis' in window) speechSynthesis.cancel();
-  };
-  syncToggle();
+  const setting = $('passengerSpeakSetting');
+  if (setting) {
+    setting.checked = passengerSpeakEnabled();
+    setting.onchange = () => {
+      localStorage.setItem(PASSENGER_SPEAK_KEY, setting.checked ? '1' : '0');
+      if (!setting.checked && 'speechSynthesis' in window) speechSynthesis.cancel();
+    };
+  }
 }
 let handieSessionId = null;
 let handieConversation = null;
