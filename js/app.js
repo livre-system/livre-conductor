@@ -867,7 +867,8 @@ function render() {
     <div class="active-trip">
       ${statusHtml}
       <div class="active-compact-summary" aria-label="Resumen del viaje activo">
-        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}${!isCompleted && (t.driver_fare ?? t.fare) != null ? `<em class="active-compact-service">${esc(serviceTypeLabel(t) || '')} · ${money(t.driver_fare ?? t.fare)}</em>` : ''}</span>
+        <span class="active-compact-destination"><small>${activeAddressLabel}</small>${esc(shortAddress(activeAddress) || 'No informado')}</span>
+        ${!isCompleted && (t.driver_fare ?? t.fare) != null ? `<span class="active-compact-mid"><small>${esc(serviceTypeLabel(t) || 'Tarifa')}</small><strong>${money(t.driver_fare ?? t.fare)}</strong></span>` : ''}
         ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para buscar' : 'Para llegar'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 

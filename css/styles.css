@@ -2286,3 +2286,9 @@ body.trip-active .sheet.active-mode .sheet-inner { overflow: visible !important;
 
 /* Viaje activo: se oculta la barra del pasajero (nombre y teléfono) para dejar lugar a los botones */
 body.trip-active .sheet.active-mode .passenger-card { display: none !important; }
+
+/* Viaje activo: tarifa en el centro, entre destino y km */
+body.trip-active .sheet.active-mode .active-compact-summary { grid-template-columns: minmax(0, 1fr) auto auto !important; gap: 14px !important; }
+body.trip-active .active-compact-mid { display: grid; justify-items: center; gap: 2px; }
+body.trip-active .active-compact-mid small { color: #c9ced8 !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body.trip-active .active-compact-mid strong { color: #ffffff !important; font-size: 18px !important; font-weight: 900 !important; white-space: nowrap; }
