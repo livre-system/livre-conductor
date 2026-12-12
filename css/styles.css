@@ -2152,3 +2152,30 @@ html[data-theme="dark"] body.trip-active .active-status {
   border-color: #e8003d55 !important;
   border-top-color: #e8003d !important;
 }
+
+/* Suite unificada (como Operaciones): Inter 800, tracking apretado, radio de marca y rojo en el botón de Livi */
+.handie-fab,
+.comms-fab.handie-fab { border-color: #e8003d66 !important; }
+.handie-fab.voice-active,
+.comms-fab.handie-fab.voice-active {
+  background: #e8003d !important;
+  border-color: #ff8aa5 !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 5px #e8003d33, 0 8px 24px #0008 !important;
+}
+.sheet, .alert-card, .trip-card,
+.sheet .sheet-inner, .sheet .trip-card { font-family: Inter, system-ui, sans-serif !important; }
+.sheet button, .alert-card button, .trip-card button,
+.btn-accept, .btn-reject, .btn-arrived, .btn-next, .btn-finish, .btn-primary, .btn-danger {
+  font-family: Inter, system-ui, sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -.02em !important;
+  border-radius: 12px !important;
+}
+.active-status { border-radius: 12px !important; }
+.active-status-text { font-family: Inter, system-ui, sans-serif !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+.sheet h1, .sheet h2, .sheet h3, .trip-card h2, .trip-card h3, .alert-title {
+  font-family: Inter, system-ui, sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em !important;
+}
