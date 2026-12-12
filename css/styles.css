@@ -2122,3 +2122,33 @@ html[data-theme="dark"] .tour-card { background: #1b2430; color: #f5f5f5; }
 .tour-actions > button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 10px; font-weight: 800; font-size: 14px; white-space: nowrap; }
 .tutorial-primary { border: 0; background: #e8003d; color: #fff; }
 .tutorial-primary:hover { background: #c40033; }
+
+/* Quitar detalles verdes del estado "En camino" y del panel del viaje: todo en color de marca */
+.active-status,
+.sheet.active-mode .active-status,
+body.trip-active .active-status {
+  background: #fff1f4 !important;
+  border-color: #e8003d55 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .active-status,
+html[data-theme="dark"] .sheet.active-mode .active-status,
+html[data-theme="dark"] body.trip-active .active-status {
+  background: #2a0a13 !important;
+  border-color: #e8003d66 !important;
+}
+.active-status-dot,
+.active-status .active-status-dot {
+  background: #e8003d !important;
+  box-shadow: 0 0 8px #e8003d99 !important;
+}
+.active-status-text,
+.active-status .active-status-text,
+.sheet.active-mode .active-status-text {
+  color: #e8003d !important;
+}
+.sheet.active-mode,
+.sheet.active-mode.trip-card {
+  border-color: #e8003d55 !important;
+  border-top-color: #e8003d !important;
+}
