@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/livre-tokens.css">
-  <link rel="stylesheet" href="css/styles.css?v=conductor-20261212-voice23">
+  <link rel="stylesheet" href="css/styles.css?v=conductor-20261212-voice24">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
     <div class="comms-card">
       <div class="comms-heading"><h2 id="passengerChatTitle">Chat del viaje</h2><button id="passengerChatClose" type="button" aria-label="Cerrar">×</button></div>
       <div id="passengerMessages" class="comms-messages" aria-live="polite"></div>
-      <form id="passengerMessageForm" class="comms-form"><input id="passengerMessageInput" maxlength="1000" placeholder="Escribí al pasajero…" autocomplete="off"><button type="button" id="passengerMicButton" class="comms-mic" aria-label="Hablar al pasajero" aria-pressed="false" title="Dictar y enviar">🎤</button><button type="button" id="passengerSpeakToggle" class="comms-mic" aria-label="Leer en voz alta los mensajes del pasajero" aria-pressed="true" title="Leer en voz alta">🔊</button><button type="submit" aria-label="Enviar">➤</button></form>
+      <form id="passengerMessageForm" class="comms-form"><input id="passengerMessageInput" maxlength="1000" placeholder="Escribí al pasajero…" autocomplete="off"><button type="button" id="passengerMicButton" class="comms-mic" aria-label="Hablar al pasajero" aria-pressed="false" title="Dictar y enviar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg></button><button type="submit" aria-label="Enviar">➤</button></form>
       <p id="passengerChatNotice" class="comms-notice" role="status"></p>
     </div>
   </div>
@@ -148,6 +148,7 @@
     <label class="settings-field" for="themeSelect">Tema
       <select id="themeSelect"><option value="dark">Oscuro</option><option value="light">Claro</option></select>
     </label>
+    <label class="settings-field settings-check" for="passengerSpeakSetting"><input id="passengerSpeakSetting" type="checkbox"> Leer en voz alta los mensajes del pasajero al llegar</label>
     <label class="settings-field" for="voiceSpeed">Velocidad de voz de Livi
       <select id="voiceSpeed"><option value="1">1x · Normal</option><option value="1.15">1,15x</option><option value="1.2">1,20x</option></select>
     </label>
@@ -181,6 +182,6 @@
   }
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=conductor-20261212-voice28"></script>
+  <script src="js/app.js?v=conductor-20261212-voice29"></script>
 </body>
 </html>
