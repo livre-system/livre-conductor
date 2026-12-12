@@ -2259,3 +2259,12 @@ html:not([data-theme="light"]) .active-status-text { color: #ffffff !important; 
 .trip-info-cell strong { color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .active-compact-destination small { color: #ffffff !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: .06em !important; }
 .active-compact-destination { color: #ffffff !important; font-size: 16px !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+
+/* Viaje activo: estado en mayúsculas, datos y botones con más presencia */
+body.trip-active .active-status-text { text-transform: uppercase !important; letter-spacing: .04em !important; font-size: 15px !important; }
+body.trip-active .trip-info-cell small { font-size: 11px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+body.trip-active .trip-info-cell strong { font-size: 20px !important; font-weight: 900 !important; letter-spacing: -.02em !important; }
+body.trip-active .primary-actions > button,
+body.trip-active .btn-finish, body.trip-active .btn-primary {
+  min-height: 58px !important; font-size: 17px !important; font-weight: 900 !important; letter-spacing: .02em !important; text-transform: uppercase !important; border-radius: 14px !important;
+}
