@@ -2282,3 +2282,8 @@ body.trip-active .active-compact-service { display: block; font-style: normal; c
 body.trip-active .active-compact-destination { font-size: 14px !important; font-weight: 800 !important; }
 body.trip-active .active-status-text { font-size: 16px !important; }
 body.trip-active .active-compact-summary { align-items: center !important; }
+
+/* Viaje activo: aire real debajo de los botones (no quedan pegados al borde) */
+body.trip-active .sheet.active-mode .sheet-inner { padding-bottom: 28px !important; }
+body.trip-active .sheet.active-mode .primary-actions { padding-bottom: 14px !important; margin-bottom: 14px !important; }
+body.trip-active .sheet.active-mode .primary-actions > button { margin-bottom: 0 !important; }
