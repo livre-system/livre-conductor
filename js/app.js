@@ -917,10 +917,11 @@ function render() {
             ${esc(shortAddress(t.origin))}
           </div>
         </div>
+        ${stopsRowsHtml(t)}
         <div class="trip-row">
           <span class="trip-row-icon">🏁</span>
           <div class="trip-row-text">
-            <small>Destino</small>
+            <small>Destino final</small>
             ${esc(shortAddress(t.destination))}
           </div>
         </div>
