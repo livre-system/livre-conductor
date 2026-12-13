@@ -1964,7 +1964,7 @@ function scheduleRouteRefresh() {
     await loadTripStops(selected.id);
     await loadTripRoute(tripRoutePhase(selected.status));
     scheduleRouteRefresh();
-  }, 30000);
+  }, 10000);
 }
 
 async function loadTripRoute(phase) {
@@ -2837,9 +2837,22 @@ function createMessageNotificationAudio() {
   return audio;
 }
 
+// El archivo de sonido es bajo: se amplifica con Web Audio (el volumen del
+// elemento HTML no puede pasar de 1). A 70% de volumen queda ~2x el nivel anterior.
 async function playMessageNotification() {
   try {
     const audio = createMessageNotificationAudio();
+    audio.volume = 1;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      const context = playMessageNotification.context || (playMessageNotification.context = new AudioContextClass());
+      if (context.state === 'suspended') await context.resume();
+      const gain = context.createGain();
+      gain.gain.value = 3 * (Math.max(0, Math.min(100, Number(preferences.volume))) / 100);
+      context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+    } else {
+      audio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100));
+    }
     await audio.play();
   } catch (_) {
     diagLog('message_audio_play_failed');
