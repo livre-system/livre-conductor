@@ -1291,10 +1291,14 @@ async function loadTrips() {
     initialTripsLoaded = true;
     resolvePendingNativeTrip();
     result = 'ok';
+    // Si el aviso de error seguía en pantalla, se saca: tapaba los botones del tope.
+    if (($('notice')?.textContent || '').startsWith('No se pudieron cargar los viajes')) clearNotice();
     return true;
   } catch(e) {
     diagLog('trips_error', { error: String(e?.name || e?.message || e).slice(0, 80) });
     showNotice('No se pudieron cargar los viajes. Revisá la conexión.');
+    // El aviso se oculta solo a los 8 s: no debe tapar los botones si la conexión vuelve.
+    setTimeout(() => { if (($('notice')?.textContent || '').startsWith('No se pudieron cargar los viajes')) clearNotice(); }, 8000);
     return false;
   } finally {
     clearTimeout(timeoutId);
