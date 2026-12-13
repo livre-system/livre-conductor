@@ -771,17 +771,37 @@ function stopsRowsHtml(t) {
         </div>`).join('');
 }
 
+// Se consulta en cada refresco (no una sola vez): si el pasajero agrega una parada
+// con el viaje ya tomado, el conductor tiene que verla y el trazo tiene que cambiar.
 async function loadTripStops(tripId) {
   if (!tripId || tripStopsRequested.has(String(tripId))) return;
   tripStopsRequested.add(String(tripId));
   try {
     const r = await fetch(`${API}/mobility/driver/trips/${encodeURIComponent(tripId)}/stops?_=${Date.now()}`, { headers: h(), cache: 'no-store' });
-    if (!r.ok) { tripStopsRequested.delete(String(tripId)); return; }
+    if (!r.ok) return;
     const stops = await r.json();
-    const before = JSON.stringify(tripStopsCache[tripId] || []);
-    tripStopsCache[tripId] = Array.isArray(stops) ? stops : [];
-    if (JSON.stringify(tripStopsCache[tripId]) !== before) render();
+    const key = String(tripId);
+    const previous = tripStopsCache[key] || [];
+    const next = Array.isArray(stops) ? stops : [];
+    const before = JSON.stringify(previous);
+    tripStopsCache[key] = next;
+    if (JSON.stringify(next) !== before) {
+      // Cambió el recorrido: descartar el trazo guardado y volver a dibujarlo.
+      for (const cacheKey of [...routeCache.keys()]) {
+        if (cacheKey.startsWith(`${key}:`)) routeCache.delete(cacheKey);
+      }
+      if (next.length > previous.length && selected && String(selected.id) === key) {
+        const added = next[next.length - 1];
+        showNotice(`Se agregó una parada: ${shortAddress(added.address)}. El recorrido cambió.`);
+      }
+      render();
+      if (selected && String(selected.id) === key && tripUsesMapRoute(selected.status)) {
+        void loadTripRoute(tripRoutePhase(selected.status));
+      }
+    }
   } catch (_) {
+    // Se reintenta en el próximo refresco.
+  } finally {
     tripStopsRequested.delete(String(tripId));
   }
 }
@@ -1941,6 +1961,7 @@ function scheduleRouteRefresh() {
   routeRefreshTimer = setTimeout(async () => {
     routeRefreshTimer = null;
     if (!selected || !tripUsesMapRoute(selected.status)) return;
+    await loadTripStops(selected.id);
     await loadTripRoute(tripRoutePhase(selected.status));
     scheduleRouteRefresh();
   }, 30000);
