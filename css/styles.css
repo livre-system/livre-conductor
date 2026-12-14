@@ -2318,3 +2318,9 @@ body.trip-active .sheet.active-mode .active-compact-summary { grid-column: 1; gr
 body.trip-active .sheet.active-mode .active-status { grid-column: 1; grid-row: 2; background: var(--green-bg); }
 body.trip-active .sheet.active-mode .primary-actions { grid-column: 1; grid-row: 3; width: 100%; }
 body.trip-active .sheet.active-mode .primary-actions > button { width: 100%; }
+
+/* Resumen del viaje en celular: destino a la izquierda, tarifa y distancia a la derecha, sin superponerse. */
+body.trip-active .sheet.active-mode .active-compact-summary { display: flex !important; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 10px; }
+body.trip-active .sheet.active-mode .active-compact-destination { flex: 1 1 100%; min-width: 0; }
+body.trip-active .sheet.active-mode .active-compact-mid,
+body.trip-active .sheet.active-mode .active-compact-km { flex: 0 0 auto; justify-self: auto !important; }
