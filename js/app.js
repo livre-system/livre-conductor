@@ -2987,6 +2987,9 @@ async function loadPassengerMessages() {
   renderCommsMessages('passengerMessages', items);
   if (newPassengerMessage) {
     showNotice(newPassengerItems.length === 1 ? 'Nuevo mensaje del pasajero.' : `${newPassengerItems.length} mensajes nuevos del pasajero.`);
+    // Es un aviso breve: se oculta solo y no queda tapando los botones del viaje.
+    const passengerNoticeText = $('notice')?.textContent || '';
+    setTimeout(() => { if (($('notice')?.textContent || '') === passengerNoticeText) clearNotice(); }, 4000);
     speakPassengerMessages(newPassengerItems);
     addDriverNotification('Nuevo mensaje del pasajero', newPassengerItems.length === 1 ? 'Recibiste un mensaje nuevo.' : `Recibiste ${newPassengerItems.length} mensajes nuevos.`);
     void playMessageNotification();
