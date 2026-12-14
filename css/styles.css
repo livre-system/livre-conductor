@@ -2314,6 +2314,7 @@ body.trip-active .active-status { margin-bottom: 10px; }
 /* Tarjeta del viaje activo en celular: estado arriba, botón principal abajo, a todo el ancho (antes quedaban en dos columnas y el botón se cortaba). */
 body.trip-active .sheet.active-mode { max-height: none; }
 body.trip-active .sheet.active-mode .sheet-inner { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-body.trip-active .sheet.active-mode .active-status { grid-column: 1; grid-row: 1; }
-body.trip-active .sheet.active-mode .primary-actions { grid-column: 1; grid-row: 2; width: 100%; }
+body.trip-active .sheet.active-mode .active-compact-summary { grid-column: 1; grid-row: 1; }
+body.trip-active .sheet.active-mode .active-status { grid-column: 1; grid-row: 2; background: var(--green-bg); }
+body.trip-active .sheet.active-mode .primary-actions { grid-column: 1; grid-row: 3; width: 100%; }
 body.trip-active .sheet.active-mode .primary-actions > button { width: 100%; }
