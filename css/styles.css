@@ -2328,7 +2328,7 @@ body.trip-active .sheet.active-mode .active-compact-km { flex: 0 0 auto; justify
 /* Viaje activo en celular: el mapa queda libre; la info del pasajero se abre con un botón. */
 body.trip-active .sheet.active-mode .passenger-card.open {
   display: grid !important;
-  display: grid; position: fixed; left: 12px; right: 12px; bottom: 190px; z-index: 60;
+  display: grid; position: fixed; left: 12px; right: 12px; bottom: 228px; z-index: 60;
   background: #fff; color: #17202a; border-radius: 14px; padding: 14px 16px; gap: 6px;
   box-shadow: 0 16px 40px rgba(0,0,0,.35);
 }
@@ -2339,3 +2339,8 @@ body.trip-active .sheet.active-mode .passenger-info-toggle {
 }
 body.trip-active .sheet.active-mode .sheet-inner { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
 body.trip-active .sheet.active-mode .active-status { padding: 7px 10px; }
+
+/* Viaje activo en celular: tarifa y distancia van dentro de "Ver info del viaje" para que la tarjeta sea más chica. */
+body.trip-active .sheet.active-mode .active-compact-mid,
+body.trip-active .sheet.active-mode .active-compact-km { display: none !important; }
+body.trip-active .sheet.active-mode .passenger-card.open small { display: block; font-size: 14px; color: #17202a; opacity: 1; }
