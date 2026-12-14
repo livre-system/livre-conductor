@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.media.AudioManager;
 
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -110,6 +111,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        prepareAudioForVoice();
                         request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
                     } else {
                         pendingAudioRequest = request;
@@ -241,6 +243,17 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
     }
 
+    // Livi habla por el WebView: al capturar el micrófono Android puede pasar el audio
+    // a modo comunicación (volumen bajo, salida por el auricular). Se fuerza el modo
+    // de medios y el altavoz para que la voz salga por el parlante del teléfono.
+    private void prepareAudioForVoice() {
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) return;
+        audioManager.setMode(AudioManager.MODE_NORMAL);
+        audioManager.setSpeakerphoneOn(true);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         warnIfTripNotificationsDisabled();
@@ -261,6 +274,7 @@ public class MainActivity extends Activity {
         if (request == NOTIFICATION_REQUEST) notificationPermissionRequestInFlight = false;
         if (request == AUDIO_REQUEST && pendingAudioRequest != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                prepareAudioForVoice();
                 pendingAudioRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             } else {
                 pendingAudioRequest.deny();
