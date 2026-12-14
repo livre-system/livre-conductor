@@ -2289,7 +2289,7 @@ body.trip-active .sheet.active-mode { height: auto !important; min-height: 0 !im
 body.trip-active .sheet.active-mode .sheet-inner { overflow: visible !important; }
 
 /* Viaje activo: se oculta la barra del pasajero (nombre y teléfono) para dejar lugar a los botones */
-body.trip-active .sheet.active-mode .passenger-card { display: none !important; }
+body.trip-active .sheet.active-mode .passenger-card:not(.open) { display: none !important; }
 
 /* Viaje activo: tarifa en el centro, entre destino y km */
 body.trip-active .sheet.active-mode .active-compact-summary { grid-template-columns: minmax(0, 1fr) auto auto !important; gap: 14px !important; }
@@ -2324,3 +2324,18 @@ body.trip-active .sheet.active-mode .active-compact-summary { display: flex !imp
 body.trip-active .sheet.active-mode .active-compact-destination { flex: 1 1 100%; min-width: 0; }
 body.trip-active .sheet.active-mode .active-compact-mid,
 body.trip-active .sheet.active-mode .active-compact-km { flex: 0 0 auto; justify-self: auto !important; }
+
+/* Viaje activo en celular: el mapa queda libre; la info del pasajero se abre con un botón. */
+body.trip-active .sheet.active-mode .passenger-card.open {
+  display: grid !important;
+  display: grid; position: fixed; left: 12px; right: 12px; bottom: 190px; z-index: 60;
+  background: #fff; color: #17202a; border-radius: 14px; padding: 14px 16px; gap: 6px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.35);
+}
+body.trip-active .sheet.active-mode .passenger-card.open .passenger-phone-link { color: #e8003d; font-weight: 800; font-size: 18px; }
+body.trip-active .sheet.active-mode .passenger-info-toggle {
+  justify-self: end; background: transparent; border: 1px solid #e8003d; color: #ff6b8a;
+  border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800;
+}
+body.trip-active .sheet.active-mode .sheet-inner { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
+body.trip-active .sheet.active-mode .active-status { padding: 7px 10px; }
