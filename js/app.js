@@ -2999,10 +2999,6 @@ async function sendPassengerMessage(event) {
   const input = $('passengerMessageInput');
   const body = input.value.trim();
   if (!tripId || !body || DEMO) return;
-  // Evita el doble envío: mismo texto dentro de 3 s se ignora (un toque repetido, no un mensaje nuevo).
-  const nowMs = Date.now();
-  if (sendPassengerMessage.last && sendPassengerMessage.last.body === body && nowMs - sendPassengerMessage.last.at < 3000) return;
-  sendPassengerMessage.last = { body, at: nowMs };
   input.disabled = true;
   try {
     const response = await requestMessageWithRetry(`${API}/mobility/driver/trips/${encodeURIComponent(tripId)}/messages`, { method: 'POST', headers: h(), body: JSON.stringify({ body, client_message_id: newClientMessageId() }) });
