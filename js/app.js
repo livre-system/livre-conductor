@@ -3288,7 +3288,15 @@ $('loginForm').onsubmit = login;
 $('toggleAuth').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
 $('logoutBtn').onclick = logout;
 $('voiceSpeed').value = String(preferences.voiceSpeed || '1');
-$('voiceSpeed').onchange = e => { preferences.voiceSpeed = ['1','1.15','1.2'].includes(e.target.value) ? e.target.value : '1'; savePreferences(); };
+// La velocidad de Livi se fija al abrir la conversación: si está activa, se reinicia con la nueva velocidad.
+$('voiceSpeed').onchange = async e => {
+  preferences.voiceSpeed = ['1','1.15','1.2'].includes(e.target.value) ? e.target.value : '1';
+  savePreferences();
+  if (handieConversation || handieStarting) {
+    await endHandieConversation();
+    await startHandieConversation();
+  }
+};
 
 $('refreshAppButton').onclick = () => window.location.reload();
 $('settingsButton').onclick = () => setModalOpen('settingsModal', true);
