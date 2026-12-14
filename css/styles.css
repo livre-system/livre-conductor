@@ -2344,3 +2344,8 @@ body.trip-active .sheet.active-mode .active-status { padding: 7px 10px; }
 body.trip-active .sheet.active-mode .active-compact-mid,
 body.trip-active .sheet.active-mode .active-compact-km { display: none !important; }
 body.trip-active .sheet.active-mode .passenger-card.open small { display: block; font-size: 14px; color: #17202a; opacity: 1; }
+
+/* Estado del conductor: el botón elegido se ve con su color (verde, gris o rojo) en toda la app. */
+.operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="available"].selected { background: #174b38 !important; border-color: #2de08b !important; color: #8ff0bd !important; }
+.operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="unavailable"].selected { background: #343942 !important; border-color: #9aa0aa !important; color: #e1e4ea !important; }
+.operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="out_of_service"].selected { background: #4f1826 !important; border-color: #e8003d !important; color: #ff607e !important; }
