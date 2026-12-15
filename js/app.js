@@ -191,14 +191,14 @@ function renderLastTripStrip() {
   const t = lastCompletedTrip;
   const km = tripKmApprox(t);
   const fare = t.driver_fare ?? t.fare ?? t.original_fare;
-  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(t.passenger_name) : 'Pasajero Livre';
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(firstNameOf(t.passenger_name)) : 'Pasajero Livre';
   strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `${String(km).replace('.', ',')} km` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
   strip.classList.remove('hidden');
 }
 
 function openTripDetail(t) {
   const km = tripKmApprox(t);
-  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? t.passenger_name : 'Pasajero Livre';
+  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? firstNameOf(t.passenger_name) : 'Pasajero Livre';
   const fecha = t.completed_at ? new Date(t.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha';
   $('tripDetailBody').innerHTML = `
     <dl class="trip-detail-list">
@@ -849,7 +849,7 @@ function render() {
         <div class="alert-title">${scheduledAccepted ? 'Viaje programado aceptado' : isScheduled ? '¿Aceptás este viaje programado?' : '¿Aceptás este viaje?'}</div>
         ${isScheduled ? `<div class="scheduled-trip-highlight"><small>HORA DEL VIAJE</small><strong>${esc(scheduledTripLabel(t.scheduled_at))}</strong><span>La búsqueda comienza con anticipación. Aceptá para reservar este horario.</span></div>` : ''}
 
-        ${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<div class="passenger-card"><strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}</div>` : ""}
+        ${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<div class="passenger-card"><strong>Pasajero: ${esc(firstNameOf(t.passenger_name))}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}</div>` : ""}
         <div class="route-card">
           <div class="route-stop">
             <div class="stop-marker">
@@ -928,7 +928,7 @@ function render() {
         ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 
-      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}` : ""}${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
+      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<strong>Pasajero: ${esc(firstNameOf(t.passenger_name))}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}` : ""}${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
 
       <div class="trip-summary">
         <div class="trip-row">
@@ -1894,7 +1894,7 @@ function renderRouteGuidance() {
   const remaining = remainingRouteKm(plannedRoutePoints, lastDriverPoint);
   const kmLeft = remaining ?? routeSummary.distance_km;
   const pasajero = selected.passenger_name && !/^pasajero web$/i.test(String(selected.passenger_name).trim())
-    ? selected.passenger_name : 'Pasajero Livre';
+    ? firstNameOf(selected.passenger_name) : 'Pasajero Livre';
   const fareValue = selected.driver_fare ?? selected.fare;
   const service = serviceTypeLabel(selected);
   panel.hidden = false;
@@ -2177,6 +2177,10 @@ function applyCloudTripLocation(trip) {
   gpsState.provider = 'ACTIVE';
   updateGpsPill();
   return true;
+}
+
+function firstNameOf(name) {
+  return String(name ?? '').trim().split(/\s+/)[0] || '';
 }
 
 function vehicleColorForStatus(status) {
