@@ -161,6 +161,7 @@ function isPendingOffer(t) {
   return Boolean(t) && PENDING_TRIP_STATUSES.includes(t.status) && !isActiveTrip(t);
 }
 let initialTripsLoaded = false;
+let passengerInfoOpen = false; // "Ver info del viaje" se mantiene abierto entre redibujos
 let tripsRequestInFlight = false;
 let tripsPollTimer = null;
 let tripsPollEpoch = 0;
@@ -927,7 +928,7 @@ function render() {
         ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 
-      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="this.nextElementSibling.classList.toggle('open')">Ver info del viaje</button><div class="passenger-card">${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}` : ""}${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
+      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<strong>Pasajero: ${esc(t.passenger_name)}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}` : ""}${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
 
       <div class="trip-summary">
         <div class="trip-row">
