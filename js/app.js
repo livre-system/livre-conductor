@@ -2179,8 +2179,8 @@ function applyCloudTripLocation(trip) {
 }
 
 function vehicleColorForStatus(status) {
-  if (status === 'out_of_service') return '#e8003d';
-  if (status === 'unavailable') return '#8f98a3';
+  if (status === 'available') return '#2de08b';
+  if (status === 'unavailable') return '#9aa0aa';
   return '#e8003d';
 }
 
