@@ -2254,7 +2254,7 @@ function driverPopupHtml(driver, current = false) {
 }
 
 function otherDriverIcon(driver = {}) {
-  const status = String(driver.operationalStatus || '').toLowerCase();
+  const status = String(driver.operationalStatus ?? driver.operational_status ?? '').toLowerCase();
   const color = vehicleColorForStatus(status || 'available');
   const svg = passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
   return L.divIcon({
