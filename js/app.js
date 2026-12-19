@@ -814,7 +814,56 @@ async function loadTripStops(tripId) {
   }
 }
 
+let infoTrip = null;
+function togglePassengerInfo(open) {
+  passengerInfoOpen = Boolean(open);
+  renderTripInfoSheet();
+}
+function renderTripInfoSheet() {
+  let node = document.getElementById('tripInfoSheet');
+  const t = infoTrip;
+  if (!passengerInfoOpen || !t || !isActiveTrip(t)) {
+    if (node) { node.classList.remove('open'); }
+    if (!t || !isActiveTrip(t)) passengerInfoOpen = false;
+    return;
+  }
+  if (!node) {
+    node = document.createElement('div');
+    node.id = 'tripInfoSheet';
+    node.className = 'trip-info-sheet';
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-label', 'Info del viaje');
+    document.body.appendChild(node);
+  }
+  const stops = (tripStopsCache[t.id] || []).map((st) => `<div class="tis-stop stop"><i></i><span><small>Parada ${esc(String(st.position))}</small>${esc(shortAddress(st.address))}</span></div>`).join('');
+  const fare = t.driver_fare ?? t.fare;
+  const km = formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km);
+  const rawName = String(t.passenger_name || '').trim();
+  const name = rawName && !/^pasajero( web| de prueba)?$/i.test(rawName) && !/^[+\d\s-]+$/.test(rawName) ? firstNameOf(rawName) : 'Pasajero';
+  node.innerHTML = `
+    <div class="tis-backdrop" onclick="togglePassengerInfo(false)"></div>
+    <div class="tis-card">
+      <span class="tis-handle"></span>
+      <div class="tis-head"><strong>Info del viaje</strong><button type="button" class="tis-close" onclick="togglePassengerInfo(false)" aria-label="Cerrar">×</button></div>
+      <div class="tis-route">
+        <div class="tis-stop origin"><i></i><span><small>Origen</small>${esc(shortAddress(t.origin) || 'No informado')}</span></div>
+        ${stops}
+        <div class="tis-stop dest"><i></i><span><small>Destino</small>${esc(shortAddress(t.destination) || 'No informado')}</span></div>
+      </div>
+      <div class="tis-grid">
+        <span><small>Tarifa</small><strong>${fare != null ? money(fare) : '—'}</strong></span>
+        <span><small>Servicio</small><strong>${esc(serviceTypeLabel(t) || 'Livre')}</strong></span>
+        <span><small>Distancia</small><strong>${esc(km)}</strong></span>
+        <span><small>Pasajero</small><strong>${esc(name)}</strong></span>
+      </div>
+    </div>`;
+  requestAnimationFrame(() => node.classList.add('open'));
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && passengerInfoOpen) togglePassengerInfo(false); });
+
 function passengerContactHtml(t) {
+  infoTrip = t;
+  if (passengerInfoOpen) setTimeout(() => renderTripInfoSheet(), 0);
   const rawName = String(t.passenger_name || '').trim();
   const name = rawName && !/^pasajero( web| de prueba)?$/i.test(rawName) && !/^[+\d\s-]+$/.test(rawName) ? firstNameOf(rawName) : 'Pasajero';
   const digits = String(t.passenger_phone || '').replace(/\D/g, '');
@@ -824,6 +873,7 @@ function passengerContactHtml(t) {
     <span class="passenger-contact-avatar">${esc(name.charAt(0).toUpperCase())}</span>
     <span class="passenger-contact-text"><small>Pasajero</small><strong>${esc(name)}</strong><em>${hasPhone ? esc(t.passenger_phone) : 'Sin teléfono'}</em></span>
     ${hasPhone ? `<a class="passenger-contact-btn call" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ''))}" aria-label="Llamar al pasajero"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a><a class="passenger-contact-btn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></a>` : ''}
+    <button type="button" class="passenger-contact-btn info" onclick="togglePassengerInfo(true)" aria-label="Ver info del viaje"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button>
   </div>`;
 }
 
@@ -838,6 +888,7 @@ function render() {
       : trips.find(isPendingOffer);
   if (!t || !isPendingOffer(t)) stopTripAlert();
   document.body.classList.toggle('trip-active', isActiveTrip(t));
+  if (!isActiveTrip(t) && passengerInfoOpen) { passengerInfoOpen = false; renderTripInfoSheet(); }
 
   const sheet  = $('sheet');
   const inner  = $('sheetInner');
@@ -949,7 +1000,7 @@ function render() {
       </div>
 
       ${!isCompleted ? passengerContactHtml(t) : ''}
-      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
+      ${!isCompleted ? `<div id="tripInfoMarker" hidden></div>` : ''}
 
       <div class="trip-summary">
         <div class="trip-row">
