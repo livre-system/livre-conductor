@@ -741,6 +741,10 @@ function selectPrimaryTrip(list, current) {
   // podía dejar origen/destino/status de una respuesta anterior en pantalla.
   const latestCurrent = current && list.find(t => String(t.id) === String(current.id));
   if (latestCurrent && isActiveTrip(latestCurrent)) return latestCurrent;
+  // Al recargar la página todavía no hay `current`: si el conductor ya tiene
+  // un viaje en curso, ese es el principal y no se muestra una oferta nueva.
+  const ongoing = list.find(isActiveTrip);
+  if (ongoing) return ongoing;
   return list.find(isPendingOffer) || null;
 }
 
