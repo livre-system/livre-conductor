@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 let currentDriverSnapshot = null;
 const PREFS_KEY = 'livre_driver_preferences';
-const DEFAULT_PREFS = { theme: 'light', tone: 'livre', volume: 70, fontScale: '16', voiceSpeed: '1' };
+const DEFAULT_PREFS = { theme: 'light', tone: 'livre', tapSound: true, volume: 70, fontScale: '16', voiceSpeed: '1' };
 let preferences = { ...DEFAULT_PREFS };
 
 const OPERATIONAL_STATUS_LABELS = {
@@ -451,6 +451,7 @@ function startTripAlert(tripId, fallback) {
   const ring = () => {
     if (generation !== tripAlertGeneration || tripAlertTripId !== String(tripId)) return;
     if (document.visibilityState === 'visible') {
+      if (playNativeSound('trip_' + preferences.tone)) return;
       beep().then(played => {
         if (generation === tripAlertGeneration && tripAlertTripId === String(tripId) && !played) fallback();
       });
@@ -462,6 +463,54 @@ function startTripAlert(tripId, fallback) {
   tripAlertTimer = window.setInterval(ring, 5000);
   tripAlertStopTimer = window.setTimeout(stopTripAlert, 30000);
 }
+// APK v22+: el teléfono reproduce el sonido (no depende del permiso de audio del navegador).
+function playNativeSound(name) {
+  try {
+    if (!NATIVE_SHELL || typeof window.AndroidGps?.playSound !== 'function') return false;
+    if (Number(preferences.volume) <= 0) return true;
+    return window.AndroidGps.playSound(String(name)) === true;
+  } catch (_) { return false; }
+}
+
+// Sonidos cortos de la interfaz (toque de botón) generados al momento: sin demora ni archivos.
+let uiAudioContext = null;
+function getUiAudioContext() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!uiAudioContext) uiAudioContext = new AudioContextClass();
+    if (uiAudioContext.state === 'suspended') uiAudioContext.resume().catch(() => {});
+    return uiAudioContext;
+  } catch (_) { return null; }
+}
+function playTapSound() {
+  if (preferences.tapSound === false || Number(preferences.volume) <= 0) return;
+  const context = getUiAudioContext();
+  if (!context || context.state !== 'running') return;
+  const now = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(780, now);
+  oscillator.frequency.exponentialRampToValueAtTime(420, now + 0.035);
+  const level = 0.22 * Math.max(0, Math.min(1, Number(preferences.volume) / 100));
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.1);
+}
+const TAP_SOUND_SELECTOR = 'button, [role="button"], a[href], .operational-panel-button, select, input[type="checkbox"], input[type="radio"]';
+function installTapSound() {
+  document.addEventListener('pointerdown', event => {
+    const target = event.target?.closest?.(TAP_SOUND_SELECTOR);
+    if (!target || target.disabled) return;
+    getUiAudioContext();
+    playTapSound();
+  }, { capture: true, passive: true });
+}
+
 async function beep() {
   try {
     const source = supportedToneSource();
@@ -547,6 +596,7 @@ function loadPreferences() {
   if ($('themeSelect')) $('themeSelect').value = preferences.theme;
   applyDriverMapTheme();
   if ($('arrivalTone')) $('arrivalTone').value = preferences.tone;
+  if ($('tapSoundSetting')) $('tapSoundSetting').checked = preferences.tapSound !== false;
   if ($('volumeRange')) { $('volumeRange').value = preferences.volume; $('volumeValue').textContent = `${preferences.volume}%`; }
   if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; }
 }
@@ -3016,19 +3066,11 @@ function createMessageNotificationAudio() {
 // El archivo de sonido es bajo: se amplifica con Web Audio (el volumen del
 // elemento HTML no puede pasar de 1). A 70% de volumen queda ~2x el nivel anterior.
 async function playMessageNotification() {
+  if (playNativeSound('message')) return;
   try {
+    // Sin esperar a que se "desbloquee" el audio: antes podía quedar trabado y no sonar nunca.
     const audio = createMessageNotificationAudio();
-    audio.volume = 1;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      const context = playMessageNotification.context || (playMessageNotification.context = new AudioContextClass());
-      if (context.state === 'suspended') await context.resume();
-      const gain = context.createGain();
-      gain.gain.value = 1.3 * (Math.max(0, Math.min(100, Number(preferences.volume))) / 100);
-      context.createMediaElementSource(audio).connect(gain).connect(context.destination);
-    } else {
-      audio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100));
-    }
+    audio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100 * 1.3));
     await audio.play();
   } catch (_) {
     diagLog('message_audio_play_failed');
@@ -3462,6 +3504,7 @@ driverUnreadNotificationCount = readIndex >= 0 ? driverNotifications.length - re
 renderDriverNotifications();
 updateDriverNotificationBadge();
 installAudioGestureUnlock();
+installTapSound();
 initComms();
 $('loginForm').onsubmit = login;
 $('toggleAuth').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
@@ -3487,9 +3530,10 @@ $('historyRefresh').onclick = loadDriverHistory;
 $('historyModal').onclick = e => { if (e.target.id === 'historyModal') setModalOpen('historyModal', false); };
 $('settingsClose').onclick = () => setModalOpen('settingsModal', false);
 $('settingsModal').onclick = e => { if (e.target.id === 'settingsModal') setModalOpen('settingsModal', false); };
-$('tonePreview').onclick = () => { unlockAlertAudio(); beep(); };
+$('tonePreview').onclick = () => { if (playNativeSound('trip_' + preferences.tone)) return; unlockAlertAudio(); beep(); };
 $('arrivalTone').onchange = e => { preferences.tone = e.target.value; alertAudioUnlocked = false; alertAudioUnlockPromise = null; alertAudio = null; savePreferences(); void unlockAlertAudio(); };
 $('themeSelect').onchange = e => { preferences.theme = e.target.value === 'light' ? 'light' : 'dark'; savePreferences(); loadPreferences(); };
+$('tapSoundSetting').onchange = e => { preferences.tapSound = e.target.checked; savePreferences(); if (e.target.checked) playTapSound(); };
 $('volumeRange').oninput = e => { preferences.volume = Number(e.target.value); if (alertAudio) alertAudio.volume = preferences.volume / 100; $('volumeValue').textContent = `${preferences.volume}%`; savePreferences(); };
 $('fontScaleRange').oninput = e => { preferences.fontScale = String(Number(e.target.value)); $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; savePreferences(); loadPreferences(); };
 

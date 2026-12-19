@@ -20,7 +20,7 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 12" in build and "versionName '2.4.5-v21'" in build
+    assert "versionCode 13" in build and "versionName '2.4.6-v22'" in build
     assert "signingConfig signingConfigs.release" in build
     assert 'TRIP_SILENT_CHANNEL' in service and '/mobility/driver/operational-status' in service
     assert "silent_unavailable" in js
@@ -30,6 +30,7 @@ def main():
     assert 'android.permission.FOREGROUND_SERVICE_LOCATION' in manifest
     assert 'android:foregroundServiceType="location"' in manifest
     assert 'livre_viaje' in service and 'livre_trips_v5' in service
+    assert 'playSound' in activity and 'livre_mensaje' in activity and 'playNativeSound' in js
     assert 'notified_trip_ids' in notification_store
     assert 'trip_id' in service and 'trip_id' in activity
     assert 'PermissionRequest.RESOURCE_AUDIO_CAPTURE' in activity
