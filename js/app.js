@@ -518,6 +518,12 @@ function installAudioGestureUnlock() {
 function loadPreferences() {
   try { preferences = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (_) {}
   if (!['dark', 'light'].includes(preferences.theme)) preferences.theme = DEFAULT_PREFS.theme;
+  // Rediseño: el tema oscuro pasa a ser el predeterminado una sola vez; después se respeta lo que elija el conductor.
+  if (!preferences.darkDefaultApplied) {
+    preferences.theme = 'dark';
+    preferences.darkDefaultApplied = true;
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch (_) {}
+  }
   if (!Object.prototype.hasOwnProperty.call(TONE_SOURCES, preferences.tone)) preferences.tone = DEFAULT_PREFS.tone;
   if (!Number.isFinite(Number(preferences.volume))) preferences.volume = DEFAULT_PREFS.volume;
   preferences.volume = Math.max(0, Math.min(100, Number(preferences.volume)));
@@ -532,6 +538,7 @@ function loadPreferences() {
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = preferences.theme === 'light' ? '#f7f8fa' : '#07080a';
   if ($('themeSelect')) $('themeSelect').value = preferences.theme;
+  applyDriverMapTheme();
   if ($('arrivalTone')) $('arrivalTone').value = preferences.tone;
   if ($('volumeRange')) { $('volumeRange').value = preferences.volume; $('volumeValue').textContent = `${preferences.volume}%`; }
   if ($('fontScaleRange')) { $('fontScaleRange').value = preferences.fontScale; $('fontScaleValue').textContent = `${Math.round(Number(preferences.fontScale) / 16 * 100)}%`; }
@@ -2081,15 +2088,32 @@ async function loadTripRoute(phase) {
   }
 }
 
+const DRIVER_DARK_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
+let driverBaseLayer = null;
+let driverMapLabels = null;
+function driverTileUrl(dark) {
+  return dark
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+}
+function applyDriverMapTheme() {
+  const dark = preferences.theme !== 'light';
+  driverBaseLayer?.setUrl(driverTileUrl(dark));
+  driverMapLabels?.setOpacity(dark ? 1 : 0);
+}
+
 function initMap() {
   map = L.map('map', { zoomControl: false }).setView([-38.7183, -62.2663], 12);
+  const darkMap = preferences.theme !== 'light';
   const conductorTileLayer = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    driverTileUrl(darkMap),
     { attribution: '© Esri, HERE, Garmin, © OpenStreetMap contributors', maxZoom: 19 },
   ).addTo(map);
+  driverMapLabels = L.tileLayer(DRIVER_DARK_LABELS, { maxZoom: 19, pane: 'overlayPane', opacity: darkMap ? 1 : 0 }).addTo(map);
+  driverBaseLayer = conductorTileLayer;
   let conductorTileFallbackUsed = false;
   conductorTileLayer.on('tileerror', () => {
-    if (conductorTileFallbackUsed || !map) return;
+    if (conductorTileFallbackUsed || !map || preferences.theme !== 'light') return;
     conductorTileFallbackUsed = true;
     conductorTileLayer.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
   });

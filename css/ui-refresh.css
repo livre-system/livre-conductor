@@ -255,3 +255,28 @@ html body .sheet.alert-mode .fare-row:last-of-type .fare-value { font-size: 26px
 html body .sheet.alert-mode .alert-actions { display: grid !important; grid-template-columns: 1fr 1.6fr; gap: 10px !important; margin-top: 10px; }
 html body .sheet.alert-mode .alert-actions .btn-reject { order: 1; min-height: 54px !important; border-radius: 16px !important; }
 html body .sheet.alert-mode .alert-actions .btn-accept { order: 2; min-height: 54px !important; border-radius: 16px !important; font-size: 16px !important; }
+
+/* ═══ Estilo de la presentación: oscuro neutro y títulos anchos ═══ */
+:root { --display: "Archivo", "Inter", system-ui, sans-serif; }
+body:not([data-theme="light"]) {
+  --bg: #0a0b0d; --sheet: rgba(18, 20, 24, .96); --surface: #121418; --surface2: #1b1e24; --line: #262a31;
+  --white: #f2f3f5; --muted: #8a8f98;
+}
+html body .sheet.alert-mode .alert-title,
+html body .settings-heading h2,
+html body .comms-heading h2,
+html body #authTitle {
+  font-family: var(--display) !important; font-variation-settings: "wdth" 115; font-weight: 800 !important; letter-spacing: -.02em;
+}
+html body .sheet.alert-mode .alert-title { font-size: 28px !important; }
+body:not([data-theme="light"]) .sheet.alert-mode .route-card,
+body:not([data-theme="light"]) .sheet.alert-mode .fare-row { background: #1b1e24 !important; border-color: #262a31 !important; }
+body:not([data-theme="light"]) .sheet.alert-mode .fare-row { background: transparent !important; }
+body:not([data-theme="light"]) .sheet.alert-mode .btn-reject { background: #1b1e24 !important; border-color: #262a31 !important; color: #f2f3f5 !important; }
+body:not([data-theme="light"]) .sheet.alert-mode .btn-accept { box-shadow: 0 10px 26px rgba(232, 0, 61, .4) !important; }
+body:not([data-theme="light"]) .leaflet-control-zoom a { background: #121418 !important; color: #f2f3f5 !important; }
+body:not([data-theme="light"]) .leaflet-control-attribution { background: rgba(0, 0, 0, .6) !important; color: #8a8f98 !important; }
+/* Login oscuro con brillo rojo */
+html body #loginView { background: radial-gradient(60% 45% at 50% 20%, rgba(232, 0, 61, .22), transparent 70%), #0a0b0d !important; }
+body:not([data-theme="light"]) .sheet.active-mode .active-status { background: #1b1e24 !important; border-color: #262a31 !important; }
+body:not([data-theme="light"]) .sheet.active-mode .passenger-info-toggle { background: transparent !important; border-color: #262a31 !important; color: #c9ccd2 !important; }
