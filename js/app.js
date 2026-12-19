@@ -814,6 +814,19 @@ async function loadTripStops(tripId) {
   }
 }
 
+function passengerContactHtml(t) {
+  const rawName = String(t.passenger_name || '').trim();
+  const name = rawName && !/^pasajero( web| de prueba)?$/i.test(rawName) && !/^[+\d\s-]+$/.test(rawName) ? firstNameOf(rawName) : 'Pasajero';
+  const digits = String(t.passenger_phone || '').replace(/\D/g, '');
+  const hasPhone = digits.length >= 8;
+  const wa = digits.startsWith('54') ? digits : (digits.length === 10 ? '549' + digits : digits);
+  return `<div class="passenger-contact">
+    <span class="passenger-contact-avatar">${esc(name.charAt(0).toUpperCase())}</span>
+    <span class="passenger-contact-text"><small>Pasajero</small><strong>${esc(name)}</strong><em>${hasPhone ? esc(t.passenger_phone) : 'Sin teléfono'}</em></span>
+    ${hasPhone ? `<a class="passenger-contact-btn call" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ''))}" aria-label="Llamar al pasajero"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a><a class="passenger-contact-btn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></a>` : ''}
+  </div>`;
+}
+
 function render() {
   clearNotice();
 
@@ -935,7 +948,8 @@ function render() {
         ${!isCompleted ? `<span class="active-compact-km"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km)}</strong></span>` : ''}
       </div>
 
-      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? `<strong>Pasajero: ${esc(firstNameOf(t.passenger_name))}</strong>${t.passenger_phone ? `<small>Tel: <a class="passenger-phone-link" href="tel:${esc(String(t.passenger_phone).replace(/[^0-9+]/g, ""))}">${esc(t.passenger_phone)}</a></small>` : ""}` : ""}${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
+      ${!isCompleted ? passengerContactHtml(t) : ''}
+      ${!isCompleted ? `<button type="button" class="passenger-info-toggle" onclick="passengerInfoOpen=!passengerInfoOpen;this.nextElementSibling.classList.toggle('open',passengerInfoOpen)">Ver info del viaje</button><div class="passenger-card${passengerInfoOpen ? ' open' : ''}">${(t.driver_fare ?? t.fare) != null ? `<small>Tarifa: <strong>${money(t.driver_fare ?? t.fare)}</strong></small>` : ""}<small>Distancia: <strong>${esc(formatRouteDistance(remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km))}</strong></small></div>` : ""}
 
       <div class="trip-summary">
         <div class="trip-row">
