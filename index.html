@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <style id="no-zoom">html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+  <script>/* Pantalla fija: sin zoom por pellizco ni doble toque (los mapas conservan su propio zoom). */(function(){var stop=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,stop,{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('.leaflet-container')))e.preventDefault()},{passive:false});})();</script>
   <meta name="theme-color" content="#07080a">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/logo_livre.png">
