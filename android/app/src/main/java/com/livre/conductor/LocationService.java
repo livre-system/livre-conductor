@@ -60,6 +60,11 @@ public class LocationService extends Service {
     // v4 intentionally replaces older channels: Android persists channel sound
     // settings and will not repair a channel previously made silent.
     private static final String TRIP_CHANNEL = "livre_trips_v4";
+    // Chofer "No disponible": los viajes le llegan igual, pero sin sonido ni vibración.
+    private static final String TRIP_SILENT_CHANNEL = "livre_trips_silent_v1";
+    private static final long STATUS_CACHE_MS = 20000L;
+    private volatile String cachedOperationalStatus = null;
+    private volatile long cachedOperationalStatusAt = 0L;
     private static final int FOREGROUND_ID = 7;
     public static final String ACTION_TOKEN_REFRESHED = "com.livre.conductor.TOKEN_REFRESHED";
     /** Sin ubicación nueva durante este tiempo, se reinicia la búsqueda de GPS. */
@@ -699,21 +704,55 @@ public class LocationService extends Service {
                 .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int requestCode = id.hashCode();
         PendingIntent pending = PendingIntent.getActivity(this, requestCode, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, TRIP_CHANNEL) : new Notification.Builder(this);
+        boolean silent = "unavailable".equals(currentOperationalStatus());
+        String channel = silent ? TRIP_SILENT_CHANNEL : TRIP_CHANNEL;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, channel) : new Notification.Builder(this);
         String origin = trip.optString("origin", "Origen disponible");
         String destination = trip.optString("destination", "Destino disponible");
-        Notification notification = builder.setContentTitle("Nuevo viaje disponible")
+        builder.setContentTitle(silent ? "Nuevo viaje (estás No disponible)" : "Nuevo viaje disponible")
                 .setContentText(origin + " → " + destination)
                 .setSmallIcon(com.livre.conductor.R.drawable.ic_launcher)
                 .setContentIntent(pending)
-                .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_CALL)
-                .setPriority(Notification.PRIORITY_HIGH)
-                .setVibrate(new long[]{0, 350, 180, 700})
-                .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.car_horn))
-                .build();
-        getSystemService(NotificationManager.class).notify(requestCode, notification);
-        android.util.Log.i(TAG, "Trip notification posted channel=" + TRIP_CHANNEL);
+                .setAutoCancel(true);
+        if (silent) {
+            builder.setPriority(Notification.PRIORITY_LOW).setSound(null).setVibrate(null).setOnlyAlertOnce(true);
+        } else {
+            builder.setCategory(Notification.CATEGORY_CALL)
+                    .setPriority(Notification.PRIORITY_HIGH)
+                    .setVibrate(new long[]{0, 350, 180, 700})
+                    .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.car_horn));
+        }
+        getSystemService(NotificationManager.class).notify(requestCode, builder.build());
+        android.util.Log.i(TAG, "Trip notification posted channel=" + channel);
+    }
+
+    /** Estado operativo del chofer (lo puede cambiar él o la base). Se consulta cada 20 s como máximo. */
+    private String currentOperationalStatus() {
+        long now = System.currentTimeMillis();
+        if (cachedOperationalStatus != null && now - cachedOperationalStatusAt < STATUS_CACHE_MS) return cachedOperationalStatus;
+        SessionStore.Session session = SessionStore.read(this);
+        if (session == null) return cachedOperationalStatus;
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(trimApi(session.api) + "/mobility/driver/operational-status");
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(4000);
+            connection.setReadTimeout(4000);
+            connection.setRequestProperty("Authorization", "Bearer " + session.token);
+            if (connection.getResponseCode() == 200) {
+                String status = new JSONObject(readBody(connection.getInputStream())).optString("status", "");
+                if (!status.isEmpty()) {
+                    cachedOperationalStatus = status;
+                    cachedOperationalStatusAt = now;
+                }
+            }
+        } catch (Exception error) {
+            android.util.Log.w(TAG, "Estado operativo no disponible: " + error.getClass().getSimpleName());
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+        return cachedOperationalStatus;
     }
 
     private void createChannels() {
@@ -730,6 +769,11 @@ public class LocationService extends Service {
         trips.setVibrationPattern(new long[]{0, 350, 180, 700});
         trips.setSound(sound, audio);
         manager.createNotificationChannel(trips);
+        NotificationChannel silentTrips = new NotificationChannel(TRIP_SILENT_CHANNEL, "Viajes sin sonido (No disponible)", NotificationManager.IMPORTANCE_LOW);
+        silentTrips.setDescription("Viajes nuevos mientras estás No disponible");
+        silentTrips.setSound(null, null);
+        silentTrips.enableVibration(false);
+        manager.createNotificationChannel(silentTrips);
     }
 
     private Notification notification() {

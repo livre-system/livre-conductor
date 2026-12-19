@@ -20,8 +20,10 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 10" in build and "versionName '2.4.3-v19'" in build
+    assert "versionCode 11" in build and "versionName '2.4.4-v20'" in build
     assert "signingConfig signingConfigs.release" in build
+    assert 'TRIP_SILENT_CHANNEL' in service and '/mobility/driver/operational-status' in service
+    assert "silent_unavailable" in js
     assert 'android.permission.POST_NOTIFICATIONS' in manifest
     assert 'android.permission.RECORD_AUDIO' in manifest
     assert 'android.permission.ACCESS_BACKGROUND_LOCATION' in manifest

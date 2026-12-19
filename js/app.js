@@ -2465,6 +2465,12 @@ function announceNewTrip(t) {
   }
   diagLog('trip_announce_start');
   announcedTripIds.add(id);
+  if (operationalStatus === 'unavailable') {
+    // No disponible: el viaje le llega igual, pero sin sonido ni voz. No está obligado a aceptarlo.
+    showNotice('Nuevo viaje disponible (estás No disponible: te llega sin sonido)');
+    diagLog('trip_announce_end', { mode: 'silent_unavailable' });
+    return;
+  }
   showNotice('Nuevo viaje disponible');
   const fallback = () => window.AndroidGps?.notifyTripFallback?.(
     id, t.origin || '', t.destination || '', preferences.tone);
