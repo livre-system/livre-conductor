@@ -19,6 +19,7 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.PowerManager;
 
 import android.webkit.GeolocationPermissions;
@@ -542,6 +543,32 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void confirmTripUnavailable(String tripId) {
             runOnUiThread(() -> { if (tripId != null && tripId.equals(pendingTripId)) pendingTripId = null; });
+        }
+        /** Sonidos del sistema: el viaje usa el volumen de alarma, así suena aunque el multimedia esté bajo. */
+        @JavascriptInterface public boolean playSound(String name) {
+            final int res;
+            final int usage;
+            if ("trip_livre".equals(name)) { res = com.livre.conductor.R.raw.livre_viaje; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_car_horn".equals(name)) { res = com.livre.conductor.R.raw.car_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("message".equals(name)) { res = com.livre.conductor.R.raw.livre_mensaje; usage = AudioAttributes.USAGE_NOTIFICATION; }
+            else return false;
+            try {
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                        .setUsage(usage)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+                int session = audio == null ? AudioManager.AUDIO_SESSION_ID_GENERATE : audio.generateAudioSessionId();
+                MediaPlayer player = MediaPlayer.create(MainActivity.this, res, attributes, session);
+                if (player == null) return false;
+                player.setOnCompletionListener(MediaPlayer::release);
+                player.setOnErrorListener((mp, what, extra) -> { mp.release(); return true; });
+                player.start();
+                return true;
+            } catch (RuntimeException error) {
+                android.util.Log.w("LivreSound", "No se pudo reproducir " + name + ": " + error.getClass().getSimpleName());
+                return false;
+            }
         }
         @JavascriptInterface public void setVoiceActive(boolean active) {
             runOnUiThread(() -> { if (active) startVoiceAudio(); else stopVoiceAudio(); });
