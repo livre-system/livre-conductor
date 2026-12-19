@@ -280,3 +280,29 @@ body:not([data-theme="light"]) .leaflet-control-attribution { background: rgba(0
 html body #loginView { background: radial-gradient(60% 45% at 50% 20%, rgba(232, 0, 61, .22), transparent 70%), #0a0b0d !important; }
 body:not([data-theme="light"]) .sheet.active-mode .active-status { background: #1b1e24 !important; border-color: #262a31 !important; }
 body:not([data-theme="light"]) .sheet.active-mode .passenger-info-toggle { background: transparent !important; border-color: #262a31 !important; color: #c9ccd2 !important; }
+
+/* Datos del pasajero siempre a la vista, con llamar y WhatsApp */
+html body .active-trip .passenger-contact {
+  display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 12px 12px 12px 14px;
+  border-radius: 18px; background: var(--surface2, #1b1e24); border: 1px solid var(--line, #262a31);
+}
+html body .passenger-contact-avatar {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: #e8003d; color: #fff; font-weight: 800; font-size: 18px;
+}
+html body .passenger-contact-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+html body .passenger-contact-text small { font-size: 11px; font-weight: 600; color: var(--muted, #8a8f98); }
+html body .passenger-contact-text strong { font-size: 17px; font-weight: 800; color: var(--text, #f2f3f5); }
+html body .passenger-contact-text em { font-style: normal; font-size: 13px; color: var(--muted, #8a8f98); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .passenger-contact-btn {
+  flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  color: #fff; text-decoration: none; transition: transform .15s, filter .2s;
+}
+html body .passenger-contact-btn:active { transform: scale(.94); }
+html body .passenger-contact-btn.call { background: #1f9e66; }
+html body .passenger-contact-btn.wa { background: #25d366; color: #0b2e1a; }
+html body.trip-active .sheet.active-mode .passenger-contact { grid-column: 1 / -1; grid-row: 2; margin: 2px 0; padding: 8px 8px 8px 10px; }
+html body.trip-active .sheet.active-mode .active-status { grid-row: 3; }
+html body.trip-active .sheet.active-mode .primary-actions { grid-row: 4; }
+html body.trip-active .sheet.active-mode .passenger-contact-avatar { width: 38px; height: 38px; font-size: 16px; }
+html body.trip-active .sheet.active-mode .passenger-contact-btn { width: 42px; height: 42px; }
