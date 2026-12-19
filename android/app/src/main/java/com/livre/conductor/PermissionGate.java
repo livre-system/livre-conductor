@@ -63,4 +63,14 @@ public final class PermissionGate {
     public static boolean operational(Context context) {
         return evaluate(context) == State.READY;
     }
+
+    /**
+     * Lo mínimo para compartir GPS: ubicación precisa concedida. Notificaciones,
+     * "permitir todo el tiempo" o el GPS apagado un rato no deben apagar el
+     * servicio: antes lo apagaban y el chofer quedaba sin GPS hasta reabrir la app.
+     */
+    public static boolean canTrack(Context context) {
+        return Build.VERSION.SDK_INT < 23
+                || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
 }

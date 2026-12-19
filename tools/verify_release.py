@@ -20,7 +20,7 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 9" in build and "versionName '2.4.2-v18'" in build
+    assert "versionCode 10" in build and "versionName '2.4.3-v19'" in build
     assert "signingConfig signingConfigs.release" in build
     assert 'android.permission.POST_NOTIFICATIONS' in manifest
     assert 'android.permission.RECORD_AUDIO' in manifest
@@ -37,6 +37,10 @@ def main():
     assert not (ROOT / 'android/app/src/main/assets').exists()
     assert not (ROOT / 'android/app/src/main/assets/web').exists()
     assert 'setAppVisible' in activity and 'clearSession' in activity
+    assert 'setVoiceActive' in activity and 'MODE_IN_COMMUNICATION' in activity
+    assert '/auth/driver/refresh' in service and 'watchdogTick' in service
+    assert 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' in manifest
+    assert '/auth/driver/refresh' in js and 'setVoiceActive' in js
     assert 'ANDROID_KEYSTORE_BASE64' in workflow
     assert 'assembleRelease' in workflow and 'apksigner' in workflow
     assert 'sha256sum' in workflow

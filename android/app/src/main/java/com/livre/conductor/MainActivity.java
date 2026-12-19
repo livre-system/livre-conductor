@@ -15,7 +15,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.os.PowerManager;
 
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -46,6 +50,12 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingAudioRequest;
     private String pendingToken;
     private String pendingTripId;
+    private boolean batteryPromptShown;
+    private boolean voiceAudioActive;
+    private int savedAudioMode = AudioManager.MODE_NORMAL;
+    private int savedCallVolume = -1;
+    private int savedMusicVolume = -1;
+    private AudioFocusRequest voiceFocusRequest;
 
     private enum PermissionState {
         SESSION_INVALID,
@@ -58,6 +68,14 @@ public class MainActivity extends Activity {
     private PermissionGate.State lastPermissionState;
     private final BroadcastReceiver sessionReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
+            if (LocationService.ACTION_TOKEN_REFRESHED.equals(intent.getAction())) {
+                String newToken = intent.getStringExtra("token");
+                if (newToken != null && !newToken.isEmpty()) pendingToken = newToken;
+                if (webView != null && newToken != null) {
+                    webView.evaluateJavascript("window.onNativeTokenRefreshed && window.onNativeTokenRefreshed(" + JSONObject.quote(newToken) + ")", null);
+                }
+                return;
+            }
             if (ACTION_LOCATION_STATUS.equals(intent.getAction())) {
                 if (webView != null) {
                     String status = JSONObject.quote(intent.getStringExtra("status"));
@@ -111,7 +129,6 @@ public class MainActivity extends Activity {
                         return;
                     }
                     if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        prepareAudioForVoice();
                         request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
                     } else {
                         pendingAudioRequest = request;
@@ -124,6 +141,7 @@ public class MainActivity extends Activity {
         setContentView(webView);
         IntentFilter sessionFilter = new IntentFilter(ACTION_SESSION_INVALIDATED);
         sessionFilter.addAction(ACTION_LOCATION_STATUS);
+        sessionFilter.addAction(LocationService.ACTION_TOKEN_REFRESHED);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(sessionReceiver, sessionFilter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -177,6 +195,9 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
             return;
         }
+        // Con ubicación precisa ya alcanza para mandar GPS: se arranca enseguida
+        // y recién después se piden los permisos que faltan.
+        startLocationService();
         if (state == PermissionGate.State.NEED_BACKGROUND_LOCATION) {
             requestBackgroundLocation();
             return;
@@ -194,7 +215,30 @@ public class MainActivity extends Activity {
             showLocationDisabledWarning();
             return;
         }
-        startLocationService();
+        askToIgnoreBatteryOptimizations();
+    }
+
+    /**
+     * El ahorro de batería de Samsung, Xiaomi, Motorola, etc. frena la app con la
+     * pantalla apagada y corta el GPS. Se pide una vez por apertura quitar esa restricción.
+     */
+    private void askToIgnoreBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT < 23 || batteryPromptShown) return;
+        PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (power == null || power.isIgnoringBatteryOptimizations(getPackageName())) return;
+        batteryPromptShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Que el GPS no se corte")
+                .setMessage("Para que tu ubicación se siga enviando con la pantalla apagada, permití que Livre funcione sin restricciones de batería.")
+                .setPositiveButton("Permitir", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException error) {
+                        try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (RuntimeException ignored) {}
+                    }
+                })
+                .setNegativeButton("Ahora no", null)
+                .show();
     }
 
     private void requestBackgroundLocation() {
@@ -218,7 +262,7 @@ public class MainActivity extends Activity {
 
     private void startLocationService() {
         SessionStore.Session session = SessionStore.read(this);
-        if (session == null || PermissionGate.evaluate(this) != PermissionGate.State.READY) {
+        if (session == null || !PermissionGate.canTrack(this)) {
             stopService(new Intent(this, LocationService.class));
             publishPermissionState();
             return;
@@ -233,25 +277,109 @@ public class MainActivity extends Activity {
     }
 
     private void setServiceAppVisible(boolean visible) {
-        if (!SessionStore.isValid(this) || PermissionGate.evaluate(this) != PermissionGate.State.READY) {
+        if (!SessionStore.isValid(this) || !PermissionGate.canTrack(this)) {
             stopService(new Intent(this, LocationService.class));
             publishPermissionState();
             return;
         }
+        // Si ya está andando no se reinicia: solo se le avisa si la app está a la vista.
+        if (LocationService.setVisibleIfRunning(visible)) return;
         Intent intent = new Intent(this, LocationService.class);
         intent.putExtra("app_visible", visible);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
     }
 
-    // Livi habla por el WebView: al capturar el micrófono Android puede pasar el audio
-    // a modo comunicación (volumen bajo, salida por el auricular). Se fuerza el modo
-    // de medios y el altavoz para que la voz salga por el parlante del teléfono.
-    private void prepareAudioForVoice() {
-        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (audioManager == null) return;
-        audioManager.setMode(AudioManager.MODE_NORMAL);
-        audioManager.setSpeakerphoneOn(true);
-        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+    /*
+     * Audio de Livi. La v18 forzaba el modo "normal" del teléfono: eso apagaba la
+     * cancelación de eco, Livi se escuchaba a sí misma, se cortaba y entendía mal
+     * al chofer. Ahora, mientras Livi está abierta, se usa el modo de llamada (con
+     * cancelación de eco) pero por el parlante y con volumen alto; al cerrar Livi
+     * se deja todo como estaba. Con auriculares o Bluetooth no se fuerza el parlante.
+     */
+    private void startVoiceAudio() {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null || voiceAudioActive) return;
+        voiceAudioActive = true;
+        savedAudioMode = audio.getMode();
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                voiceFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(attributes)
+                        .build();
+                audio.requestAudioFocus(voiceFocusRequest);
+            } else {
+                audio.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
+            audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (!hasPersonalAudioDevice(audio)) routeToSpeaker(audio, true);
+            savedCallVolume = raiseVolume(audio, AudioManager.STREAM_VOICE_CALL);
+            savedMusicVolume = raiseVolume(audio, AudioManager.STREAM_MUSIC);
+            setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
+        } catch (RuntimeException error) {
+            android.util.Log.w("LivreVoice", "No se pudo preparar el audio: " + error.getClass().getSimpleName());
+        }
+    }
+
+    private void stopVoiceAudio() {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null || !voiceAudioActive) return;
+        voiceAudioActive = false;
+        try {
+            routeToSpeaker(audio, false);
+            if (savedCallVolume >= 0) audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, savedCallVolume, 0);
+            if (savedMusicVolume >= 0) audio.setStreamVolume(AudioManager.STREAM_MUSIC, savedMusicVolume, 0);
+            audio.setMode(savedAudioMode == AudioManager.MODE_IN_COMMUNICATION ? AudioManager.MODE_NORMAL : savedAudioMode);
+            if (Build.VERSION.SDK_INT >= 26 && voiceFocusRequest != null) audio.abandonAudioFocusRequest(voiceFocusRequest);
+            else audio.abandonAudioFocus(null);
+        } catch (RuntimeException error) {
+            android.util.Log.w("LivreVoice", "No se pudo restaurar el audio: " + error.getClass().getSimpleName());
+        } finally {
+            savedCallVolume = -1;
+            savedMusicVolume = -1;
+            voiceFocusRequest = null;
+            setVolumeControlStream(AudioManager.USE_DEFAULT_STREAM_TYPE);
+        }
+    }
+
+    /** Sube el volumen a ~80 % si está más bajo. Devuelve el valor anterior o -1. */
+    private int raiseVolume(AudioManager audio, int stream) {
+        int max = audio.getStreamMaxVolume(stream);
+        int current = audio.getStreamVolume(stream);
+        int target = Math.max(1, Math.round(max * 0.8f));
+        if (current >= target) return -1;
+        audio.setStreamVolume(stream, target, 0);
+        return current;
+    }
+
+    private boolean hasPersonalAudioDevice(AudioManager audio) {
+        if (Build.VERSION.SDK_INT < 23) return audio.isWiredHeadsetOn() || audio.isBluetoothA2dpOn();
+        for (AudioDeviceInfo device : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int type = device.getType();
+            if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                    || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    || type == AudioDeviceInfo.TYPE_USB_HEADSET
+                    || (Build.VERSION.SDK_INT >= 31 && type == AudioDeviceInfo.TYPE_BLE_HEADSET)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void routeToSpeaker(AudioManager audio, boolean on) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (!on) { audio.clearCommunicationDevice(); return; }
+            for (AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
+                if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                    audio.setCommunicationDevice(device);
+                    return;
+                }
+            }
+        }
+        audio.setSpeakerphoneOn(on);
     }
 
     @Override protected void onResume() {
@@ -274,7 +402,6 @@ public class MainActivity extends Activity {
         if (request == NOTIFICATION_REQUEST) notificationPermissionRequestInFlight = false;
         if (request == AUDIO_REQUEST && pendingAudioRequest != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                prepareAudioForVoice();
                 pendingAudioRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             } else {
                 pendingAudioRequest.deny();
@@ -318,12 +445,18 @@ public class MainActivity extends Activity {
         boolean changed = state != lastPermissionState;
         lastPermissionState = state;
         publishPermissionState();
-        if (state != PermissionGate.State.READY) {
+        if (!PermissionGate.canTrack(this)) {
             stopService(new Intent(this, LocationService.class));
             if (pendingToken != null && changed) showPermissionState(state);
             return;
         }
-        backgroundSettingsOpened = false;
+        if (state != PermissionGate.State.READY) {
+            // Falta algo opcional (notificaciones, "todo el tiempo", GPS apagado):
+            // se avisa, pero el envío de ubicación sigue andando.
+            if (pendingToken != null && changed) showPermissionState(state);
+        } else {
+            backgroundSettingsOpened = false;
+        }
         if (pendingToken != null) startLocationService();
     }
 
@@ -410,6 +543,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void confirmTripUnavailable(String tripId) {
             runOnUiThread(() -> { if (tripId != null && tripId.equals(pendingTripId)) pendingTripId = null; });
         }
+        @JavascriptInterface public void setVoiceActive(boolean active) {
+            runOnUiThread(() -> { if (active) startVoiceAudio(); else stopVoiceAudio(); });
+        }
         @JavascriptInterface public void retryWebView() { runOnUiThread(() -> webView.loadUrl(WEB_URL)); }
     }
 
@@ -432,6 +568,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        stopVoiceAudio();
         try { unregisterReceiver(sessionReceiver); } catch (IllegalArgumentException ignored) {}
         super.onDestroy();
     }
