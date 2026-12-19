@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 let currentDriverSnapshot = null;
 const PREFS_KEY = 'livre_driver_preferences';
-const DEFAULT_PREFS = { theme: 'light', tone: 'car_horn', volume: 70, fontScale: '16', voiceSpeed: '1' };
+const DEFAULT_PREFS = { theme: 'light', tone: 'livre', volume: 70, fontScale: '16', voiceSpeed: '1' };
 let preferences = { ...DEFAULT_PREFS };
 
 const OPERATIONAL_STATUS_LABELS = {
@@ -375,6 +375,7 @@ function speak(text) {
 const TONE_SOURCES = {
   // MP3 covers Safari versions without Ogg/Vorbis support. Ogg remains as
   // a fallback for browsers that prefer it or cannot decode MP3.
+  livre: ['assets/audio/livre-viaje.mp3', 'assets/audio/livre-viaje.ogg'],
   car_horn: ['assets/audio/car-horn.mp3', 'assets/audio/car-horn.ogg'],
   bus_horn: ['assets/audio/bus-horn.mp3', 'assets/audio/bus-horn.ogg'],
   truck_horn: ['assets/audio/truck-horn.mp3', 'assets/audio/truck-horn.ogg'],
@@ -386,7 +387,7 @@ let alertAudioUnlocked = false;
 let alertAudioUnlockPromise = null;
 
 function toneSources(tone = preferences.tone) {
-  return TONE_SOURCES[tone] || TONE_SOURCES.car_horn;
+  return TONE_SOURCES[tone] || TONE_SOURCES.livre;
 }
 
 function supportedToneSource(tone = preferences.tone) {
@@ -522,6 +523,12 @@ function loadPreferences() {
   if (!preferences.darkDefaultApplied) {
     preferences.theme = 'dark';
     preferences.darkDefaultApplied = true;
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch (_) {}
+  }
+  // Tono nuevo de Livre: reemplaza una sola vez la bocina que venía por defecto.
+  if (!preferences.livreToneApplied) {
+    if (!preferences.tone || preferences.tone === 'car_horn') preferences.tone = 'livre';
+    preferences.livreToneApplied = true;
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(preferences)); } catch (_) {}
   }
   if (!Object.prototype.hasOwnProperty.call(TONE_SOURCES, preferences.tone)) preferences.tone = DEFAULT_PREFS.tone;
@@ -2992,7 +2999,7 @@ async function requestMessageWithRetry(url, options, attempts = 2) {
   }
   throw lastError || Error('No se pudo enviar');
 }
-const MESSAGE_TONE_SOURCES = ['assets/audio/message-notification.mp3', 'assets/audio/message-notification.ogg'];
+const MESSAGE_TONE_SOURCES = ['assets/audio/livre-mensaje.mp3', 'assets/audio/livre-mensaje.ogg'];
 
 function createMessageNotificationAudio() {
   const source = MESSAGE_TONE_SOURCES.find(path => {
@@ -3017,7 +3024,7 @@ async function playMessageNotification() {
       const context = playMessageNotification.context || (playMessageNotification.context = new AudioContextClass());
       if (context.state === 'suspended') await context.resume();
       const gain = context.createGain();
-      gain.gain.value = 3 * (Math.max(0, Math.min(100, Number(preferences.volume))) / 100);
+      gain.gain.value = 1.3 * (Math.max(0, Math.min(100, Number(preferences.volume))) / 100);
       context.createMediaElementSource(audio).connect(gain).connect(context.destination);
     } else {
       audio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100));

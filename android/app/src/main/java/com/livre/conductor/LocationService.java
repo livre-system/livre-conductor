@@ -59,7 +59,9 @@ public class LocationService extends Service {
     private static final String LOCATION_CHANNEL = "livre_location";
     // v4 intentionally replaces older channels: Android persists channel sound
     // settings and will not repair a channel previously made silent.
-    private static final String TRIP_CHANNEL = "livre_trips_v4";
+    // v5: el sonido de un canal no se puede cambiar una vez creado; el tono nuevo necesita canal nuevo.
+    private static final String TRIP_CHANNEL = "livre_trips_v5";
+    private static final String OLD_TRIP_CHANNEL = "livre_trips_v4";
     // Chofer "No disponible": los viajes le llegan igual, pero sin sonido ni vibración.
     private static final String TRIP_SILENT_CHANNEL = "livre_trips_silent_v1";
     private static final long STATUS_CACHE_MS = 20000L;
@@ -720,7 +722,7 @@ public class LocationService extends Service {
             builder.setCategory(Notification.CATEGORY_CALL)
                     .setPriority(Notification.PRIORITY_HIGH)
                     .setVibrate(new long[]{0, 350, 180, 700})
-                    .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.car_horn));
+                    .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.livre_viaje));
         }
         getSystemService(NotificationManager.class).notify(requestCode, builder.build());
         android.util.Log.i(TAG, "Trip notification posted channel=" + channel);
@@ -761,7 +763,8 @@ public class LocationService extends Service {
         NotificationChannel location = new NotificationChannel(LOCATION_CHANNEL, "Ubicación de Livre", NotificationManager.IMPORTANCE_LOW);
         location.setDescription("Mantiene activa la ubicación del conductor");
         manager.createNotificationChannel(location);
-        Uri sound = Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.car_horn);
+        manager.deleteNotificationChannel(OLD_TRIP_CHANNEL);
+        Uri sound = Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.livre_viaje);
         AudioAttributes audio = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         NotificationChannel trips = new NotificationChannel(TRIP_CHANNEL, "Nuevos viajes", NotificationManager.IMPORTANCE_HIGH);
         trips.setDescription("Avisa cuando hay un viaje nuevo asignado");

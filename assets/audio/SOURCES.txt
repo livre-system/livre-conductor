@@ -19,3 +19,6 @@ The active bus and truck assets were replaced for this stage. The interface does
 not reference legacy ship/alarm files or the previous bus asset. Those files
 remain unreferenced in the debug directory to preserve pre-existing local files.
 
+
+livre-viaje.(mp3|ogg), livre-mensaje.(mp3|ogg)
+  Tonos propios de Livre, sintetizados para este proyecto (sin licencias de terceros).
