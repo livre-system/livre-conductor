@@ -2508,6 +2508,25 @@ async function loadOperationalStatus() {
   }
 }
 
+// Si la base cambia el estado desde el panel, el chofer lo ve sin reabrir la app.
+async function syncOperationalStatusSilently() {
+  if (!token || DEMO || document.visibilityState !== 'visible') return;
+  const requestEpoch = authEpoch;
+  const requestToken = token;
+  try {
+    const r = await fetch(`${API}/mobility/driver/operational-status`, { headers: h(), cache: 'no-store' });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (requestEpoch !== authEpoch || requestToken !== token) return;
+    if (!OPERATIONAL_STATUS_LABELS[data.status] || data.status === operationalStatus) return;
+    operationalStatus = data.status;
+    updateOwnMarkerStyle();
+    renderOperationalStatus();
+    if (operationalStatus === 'available') await requestImmediateGpsSync();
+  } catch (_) { /* se reintenta en el próximo ciclo */ }
+}
+setInterval(() => { void syncOperationalStatusSilently(); }, 20000);
+
 async function changeOperationalStatus(status) {
   if (!OPERATIONAL_STATUS_LABELS[status]) return false;
   const previousStatus = operationalStatus;
@@ -3487,6 +3506,7 @@ window.addEventListener('pageshow', () => {
 });
 window.onNativeAppResume = () => {
   void refreshDriverToken();
+  void syncOperationalStatusSilently();
   gpsSuspended = true;
   restartGpsAfterBackground();
   startTripsPolling();
