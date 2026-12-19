@@ -21,10 +21,10 @@ describe('driver operational status synchronization', () => {
   });
 
   it('uses the same fresh v4 trip notification channel as the native service', () => {
-    assert.match(nativeSource, /TRIPS_NOTIFICATION_CHANNEL\s*=\s*"livre_trips_v4"/);
-    assert.match(fs.readFileSync('android/app/src/main/java/com/livre/conductor/PermissionGate.java', 'utf8'), /getNotificationChannel\("livre_trips_v4"\)/);
+    assert.match(nativeSource, /TRIPS_NOTIFICATION_CHANNEL\s*=\s*"livre_trips_v5"/);
+    assert.match(fs.readFileSync('android/app/src/main/java/com/livre/conductor/PermissionGate.java', 'utf8'), /getNotificationChannel\("livre_trips_v5"\)/);
     const locationSource = fs.readFileSync('android/app/src/main/java/com/livre/conductor/LocationService.java', 'utf8');
-    assert.match(locationSource, /TRIP_CHANNEL\s*=\s*"livre_trips_v4"/);
+    assert.match(locationSource, /TRIP_CHANNEL\s*=\s*"livre_trips_v5"/);
     assert.match(locationSource, /"searching"\.equals\(status\) \|\| "assigned"\.equals\(status\)/);
   });
 
@@ -196,11 +196,11 @@ describe('driver operational status synchronization', () => {
     const start = source.indexOf('const TONE_SOURCES');
     const end = source.indexOf('function loadPreferences', start);
     const context = {
-      preferences: { tone: 'car_horn', volume: 70 },
+      preferences: { tone: 'livre', volume: 70 },
       document: { createElement: () => ({ canPlayType: mime => mime === 'audio/mpeg' ? 'probably' : '' }) },
     };
     require('vm').runInNewContext(`${source.slice(start, end)}; this.supportedToneSource = supportedToneSource;`, context);
-    assert.strictEqual(context.supportedToneSource(), 'assets/audio/car-horn.mp3');
+    assert.strictEqual(context.supportedToneSource(), 'assets/audio/livre-viaje.mp3');
   });
 
   it('attempts audio unlock from a real user gesture and records blocked playback', () => {

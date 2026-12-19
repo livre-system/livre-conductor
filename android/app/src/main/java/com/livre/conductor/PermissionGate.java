@@ -42,7 +42,7 @@ public final class PermissionGate {
         if (manager == null) return false;
         if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return false;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = manager.getNotificationChannel("livre_trips_v4");
+            NotificationChannel channel = manager.getNotificationChannel("livre_trips_v5");
             if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         }
         return true;

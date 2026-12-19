@@ -34,7 +34,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     public static final String ACTION_LOCATION_STATUS = "com.livre.conductor.LOCATION_STATUS";
     public static final String ACTION_SESSION_INVALIDATED = "com.livre.conductor.SESSION_INVALIDATED";
-    private static final String TRIPS_NOTIFICATION_CHANNEL = "livre_trips_v4";
+    private static final String TRIPS_NOTIFICATION_CHANNEL = "livre_trips_v5";
     private static final String WEB_URL = "https://livre-conductor-production.up.railway.app/";
     private static final String WEB_ORIGIN = "https://livre-conductor-production.up.railway.app";
     private static final int LOCATION_REQUEST = 41;
@@ -531,7 +531,7 @@ public class MainActivity extends Activity {
                     .putExtra("fallback_trip_id", tripId)
                     .putExtra("fallback_origin", origin == null ? "" : origin)
                     .putExtra("fallback_destination", destination == null ? "" : destination)
-                    .putExtra("fallback_tone", tone == null ? "car_horn" : tone);
+                    .putExtra("fallback_tone", tone == null ? "livre" : tone);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
         }
         @JavascriptInterface public boolean areTripNotificationsEnabled() { return MainActivity.this.areTripNotificationsEnabled(); }

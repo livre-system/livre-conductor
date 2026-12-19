@@ -20,7 +20,7 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 11" in build and "versionName '2.4.4-v20'" in build
+    assert "versionCode 12" in build and "versionName '2.4.5-v21'" in build
     assert "signingConfig signingConfigs.release" in build
     assert 'TRIP_SILENT_CHANNEL' in service and '/mobility/driver/operational-status' in service
     assert "silent_unavailable" in js
@@ -29,7 +29,7 @@ def main():
     assert 'android.permission.ACCESS_BACKGROUND_LOCATION' in manifest
     assert 'android.permission.FOREGROUND_SERVICE_LOCATION' in manifest
     assert 'android:foregroundServiceType="location"' in manifest
-    assert 'car_horn' in service
+    assert 'livre_viaje' in service and 'livre_trips_v5' in service
     assert 'notified_trip_ids' in notification_store
     assert 'trip_id' in service and 'trip_id' in activity
     assert 'PermissionRequest.RESOURCE_AUDIO_CAPTURE' in activity
@@ -49,7 +49,7 @@ def main():
     assert 'const NATIVE_SHELL' in js
     assert 'window.AndroidGps.clearSession' in js
     assert 'window.AndroidGps.setAppVisible' in js
-    raw = ROOT / 'android/app/src/main/res/raw/car_horn.mp3'
+    raw = ROOT / 'android/app/src/main/res/raw/livre_viaje.mp3'
     assert raw.exists() and raw.stat().st_size > 1000
 
     if len(sys.argv) == 1:
