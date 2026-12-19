@@ -1,0 +1,205 @@
+/* ═══════════════════════════════════════════════════════════════
+   Livre Conductor · capa visual unificada (suite Livre)
+   Se carga al final: unifica ventanas, botones de estado y transiciones.
+   Mismo lenguaje que el panel y la app de pasajeros.
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+  --ui-ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ui-dur: .32s;
+  --ui-radius: 20px;
+  --ui-radius-sm: 12px;
+  --ui-seg-bg: rgba(255, 255, 255, .06);
+  --ui-seg-thumb: #ffffff14;
+}
+body[data-theme="light"] {
+  --ui-seg-bg: #eef1f4;
+  --ui-seg-thumb: #fff;
+}
+
+@keyframes uiFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes uiSheetUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes uiPop { from { opacity: 0; transform: translateY(10px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes uiOfferIn { from { opacity: 0; transform: translate(-50%, -46%) scale(.96) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes uiBarUp { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+
+/* ── Encabezado: íconos sobrios, mismo tamaño ───────────────── */
+html body .topbar .header-icon-button {
+  position: relative;
+  display: inline-grid; place-items: center;
+  width: 38px; min-width: 38px; height: 38px; padding: 0;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--white);
+  transition: background .2s, border-color .2s, transform .15s;
+}
+html body .topbar .header-icon-button svg { width: 18px; height: 18px; }
+html body .topbar .header-icon-button:hover { background: var(--surface2); border-color: var(--muted); }
+html body .topbar .header-icon-button:active { transform: scale(.94); }
+html body .topbar .btn-logout {
+  height: 38px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: transparent; color: var(--white);
+  font-weight: 600; transition: background .2s, color .2s;
+}
+html body .topbar .btn-logout:hover { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ── Estado del conductor: control segmentado ───────────────── */
+html body .operational-panel-buttons {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--sheet); box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+html body .sheet.empty-state .operational-panel { left: 50%; right: auto; width: min(460px, calc(100vw - 24px)); transform: translateX(-50%); animation: uiBarUp .45s var(--ui-ease) both; }
+html body .operational-panel-button,
+html body .sheet.empty-state .operational-panel-button,
+html body[data-theme="light"] .operational-panel-button {
+  min-height: 44px; padding: 6px 8px; border: 0 !important; border-radius: 12px;
+  background: transparent !important; box-shadow: none !important;
+  color: var(--muted) !important; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  transition: background .25s var(--ui-ease), color .25s var(--ui-ease), transform .15s;
+}
+html body .operational-panel-button:hover { color: var(--white) !important; }
+html body .operational-panel-button:active { transform: scale(.97); }
+html body .operational-panel .operational-panel-buttons .operational-panel-button.selected { color: #fff !important; }
+html body .operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="available"].selected { background: #1f9e66 !important; }
+html body .operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="unavailable"].selected { background: #6b7280 !important; }
+html body .operational-panel .operational-panel-buttons .operational-panel-button[data-operational-status="out_of_service"].selected { background: var(--red) !important; }
+html body .operational-panel-title { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+
+/* ── Ventanas (configuración, mis viajes, notificaciones, chat) ─ */
+html body .settings-modal:not(.hidden),
+html body .comms-modal:not(.hidden) {
+  background: rgba(10, 12, 16, .45);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: uiFade .22s ease both;
+}
+html body .settings-card,
+html body .comms-card,
+html body .history-card {
+  border: 1px solid var(--line) !important; border-radius: var(--ui-radius) !important;
+  background: var(--surface); color: var(--white);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35) !important;
+  padding: 0 20px 20px;
+  animation: uiPop var(--ui-dur) var(--ui-ease) both;
+}
+html body .settings-heading,
+html body .comms-heading,
+html body .history-card .settings-heading {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0 -20px 14px; padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+html body .settings-heading h2,
+html body .comms-heading h2,
+html body .history-card .settings-heading h2 { margin: 0; color: var(--white) !important; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+html body .settings-close,
+html body .comms-heading button {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0 !important; outline: 0; border-radius: 50%;
+  background: var(--surface2) !important; color: var(--muted) !important;
+  font-size: 20px; line-height: 1; box-shadow: none !important; cursor: pointer;
+  transition: background .2s, color .2s, transform .15s;
+}
+html body .settings-close:hover,
+html body .comms-heading button:hover { color: var(--white) !important; transform: rotate(90deg); }
+html body .comms-card { padding-top: 0; }
+html body .settings-field {
+  color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+html body .settings-field select,
+html body .settings-field input[type="date"],
+html body .history-filters input {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--ui-radius-sm);
+  background: var(--surface2); color: var(--white); font: inherit; font-weight: 500;
+}
+html body .settings-preview,
+html body .history-card .settings-preview {
+  min-height: 44px; border: 1px solid var(--line) !important; border-radius: var(--ui-radius-sm);
+  background: var(--surface2) !important; color: var(--white) !important; font-weight: 600;
+  transition: background .2s, transform .15s;
+}
+html body .settings-preview:hover { background: var(--line) !important; }
+html body .settings-preview:active { transform: scale(.98); }
+html body #tripsHistorySearch { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; align-self: end; }
+html body .history-item {
+  padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2);
+  font-size: 13px; transition: border-color .2s, transform .15s; cursor: pointer;
+}
+html body .history-item:hover { border-color: var(--muted); }
+html body .history-item:active { transform: scale(.99); }
+
+/* En celular las ventanas suben desde abajo como hoja. */
+@media (max-width: 700px) {
+  html body .settings-modal:not(.hidden),
+  html body .comms-modal:not(.hidden) { place-items: end stretch; padding: 0; }
+  html body .settings-card,
+  html body .comms-card,
+  html body .history-card {
+    width: 100% !important; max-width: none; max-height: 88dvh !important;
+    border-radius: 24px 24px 0 0 !important; border-bottom: 0 !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    animation: uiSheetUp .38s var(--ui-ease) both;
+  }
+  html body .settings-heading::before,
+  html body .comms-heading::before {
+    content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px;
+    margin-left: -18px; border-radius: 99px; background: var(--line);
+  }
+}
+
+/* ── Oferta de viaje: entra suave, sin borde rojo ───────────── */
+html body .sheet.alert-mode {
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 100vmax rgba(10, 12, 16, .5) !important;
+  animation: uiOfferIn .36s var(--ui-ease) both;
+}
+html body .sheet.alert-mode .alert-badge {
+  text-transform: none; letter-spacing: 0; font-weight: 600;
+}
+html body .sheet.alert-mode .route-card,
+html body .sheet.alert-mode .fare-row { border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); }
+html body .sheet.alert-mode .stop-label { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
+html body .sheet .btn-accept,
+html body .sheet .btn-reject,
+html body .sheet .btn-primary {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700;
+  transition: filter .2s, transform .15s, background .2s;
+}
+html body .sheet .btn-accept:active,
+html body .sheet .btn-reject:active,
+html body .sheet .btn-primary:active { transform: scale(.97); }
+html body .sheet.alert-mode .btn-reject {
+  border: 1px solid var(--line) !important; background: transparent !important; color: var(--white) !important;
+}
+
+/* ── Viaje activo: barra inferior que sube ──────────────────── */
+html body.trip-active .sheet.active-mode {
+  animation: uiSheetUp .4s var(--ui-ease) both;
+}
+html body .sheet.active-mode .active-compact-destination small,
+html body .sheet.active-mode .active-compact-mid small,
+html body .sheet.active-mode .active-compact-km small { text-transform: none; letter-spacing: 0; }
+html body .passenger-info-toggle { transition: background .2s, color .2s; }
+html body .passenger-card { transition: opacity .25s var(--ui-ease); }
+html body .passenger-card.open { animation: uiPop .28s var(--ui-ease) both; }
+
+/* ── Botones flotantes ──────────────────────────────────────── */
+html body .comms-fab { transition: transform .2s var(--ui-ease), box-shadow .2s; }
+html body .comms-fab:hover { transform: translateY(-2px); }
+html body .comms-fab:active { transform: scale(.94); }
+
+/* ── Login ──────────────────────────────────────────────────── */
+html body .login-wrap { animation: uiPop .5s var(--ui-ease) both; }
+html body .login-field label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body *, html body *::before, html body *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Textos del viaje activo sin mayúsculas forzadas */
+html body .sheet.active-mode .active-status-text,
+html body .sheet.active-mode .active-compact-destination,
+html body .sheet .alert-badge { text-transform: none !important; letter-spacing: 0 !important; }
+html body.trip-active .sheet.active-mode { border-top-color: var(--line) !important; }
+html body.trip-active .sheet.active-mode .active-compact-summary, html body.trip-active .sheet.active-mode .active-compact-summary * { text-transform: none !important; letter-spacing: 0 !important; }
