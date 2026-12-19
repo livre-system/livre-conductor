@@ -306,3 +306,63 @@ html body.trip-active .sheet.active-mode .active-status { grid-row: 3; }
 html body.trip-active .sheet.active-mode .primary-actions { grid-row: 4; }
 html body.trip-active .sheet.active-mode .passenger-contact-avatar { width: 38px; height: 38px; font-size: 16px; }
 html body.trip-active .sheet.active-mode .passenger-contact-btn { width: 42px; height: 42px; }
+
+/* Botón "i" de info del viaje y hoja de detalle */
+html body .passenger-contact-btn.info { border: 0; cursor: pointer; background: var(--surface, #121418); color: var(--text, #f2f3f5); box-shadow: inset 0 0 0 1px var(--line, #262a31); }
+html body .passenger-info-toggle, html body #tripInfoMarker { display: none !important; }
+.trip-info-sheet { position: fixed; inset: 0; z-index: 3000; pointer-events: none; }
+.trip-info-sheet .tis-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .25s ease; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.trip-info-sheet .tis-card {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 82dvh; overflow-y: auto;
+  padding: 26px 18px max(20px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0;
+  background: #121418; color: #f2f3f5; border-top: 1px solid #262a31; box-shadow: 0 -20px 50px rgba(0, 0, 0, .5);
+  transform: translateY(105%); transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+  font-family: inherit;
+}
+.trip-info-sheet.open { pointer-events: auto; }
+.trip-info-sheet.open .tis-backdrop { opacity: 1; }
+.trip-info-sheet.open .tis-card { transform: none; }
+.trip-info-sheet .tis-handle { position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px; background: #2c3038; }
+.trip-info-sheet .tis-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.trip-info-sheet .tis-head strong { font-family: "Archivo", "Inter", sans-serif; font-variation-settings: "wdth" 115; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.trip-info-sheet .tis-close { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #1b1e24; color: #f2f3f5; font-size: 22px; line-height: 1; cursor: pointer; }
+.trip-info-sheet .tis-route { position: relative; padding: 4px 0; border-radius: 18px; background: #1b1e24; }
+.trip-info-sheet .tis-route::before { content: ""; position: absolute; left: 22px; top: 30px; bottom: 30px; border-left: 2px dotted rgba(140, 146, 156, .55); }
+.trip-info-sheet .tis-stop { position: relative; display: flex; align-items: center; gap: 16px; padding: 11px 14px 11px 17px; }
+.trip-info-sheet .tis-stop + .tis-stop { border-top: 1px solid rgba(140, 146, 156, .14); }
+.trip-info-sheet .tis-stop i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #f2f3f5; box-shadow: 0 0 0 4px rgba(242, 243, 245, .16); z-index: 1; }
+.trip-info-sheet .tis-stop.stop i { background: #8a8f98; box-shadow: 0 0 0 4px rgba(138, 143, 152, .2); }
+.trip-info-sheet .tis-stop.dest i { border-radius: 3px; background: #e8003d; box-shadow: 0 0 0 4px rgba(232, 0, 61, .22); }
+.trip-info-sheet .tis-stop span { display: flex; flex-direction: column; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.trip-info-sheet .tis-stop small, .trip-info-sheet .tis-grid small { font-size: 11px; font-weight: 600; color: #8a8f98; }
+.trip-info-sheet .tis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.trip-info-sheet .tis-grid span { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 16px; background: #1b1e24; }
+.trip-info-sheet .tis-grid strong { font-size: 17px; font-weight: 800; }
+@media (min-width: 701px) {
+  .trip-info-sheet .tis-card { left: 50%; right: auto; bottom: 24px; width: 440px; border-radius: 24px; border: 1px solid #262a31; transform: translate(-50%, 30px); opacity: 0; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+  .trip-info-sheet.open .tis-card { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* Oferta de viaje como en la referencia: recorrido con línea y tarifa grande */
+html body .sheet.alert-mode .trip-alert .route-card {
+  position: relative; padding: 4px 0 !important; border: 1px solid var(--line, #262a31) !important; border-radius: 18px !important;
+  background: var(--surface2, #1b1e24) !important; box-shadow: none !important;
+}
+html body .sheet.alert-mode .trip-alert .route-stop { display: flex !important; align-items: center; gap: 14px; padding: 11px 14px !important; margin: 0 !important; }
+html body .sheet.alert-mode .trip-alert .route-stop + .route-stop { border-top: 1px solid rgba(140, 146, 156, .14); }
+html body .sheet.alert-mode .trip-alert .stop-marker { position: static !important; width: 14px; display: flex; justify-content: center; }
+html body .sheet.alert-mode .trip-alert .stop-line { display: none !important; }
+html body .sheet.alert-mode .trip-alert .route-card::before { content: ""; position: absolute; left: 20px; top: 32px; bottom: 32px; border-left: 2px dotted rgba(140, 146, 156, .55); }
+html body .sheet.alert-mode .trip-alert .stop-dot { position: relative; z-index: 1; width: 12px !important; height: 12px !important; border: 0 !important; border-radius: 50% !important; background: #f2f3f5 !important; box-shadow: 0 0 0 4px rgba(242, 243, 245, .16) !important; }
+html body .sheet.alert-mode .trip-alert .stop-dot.dest { border-radius: 3px !important; background: #e8003d !important; box-shadow: 0 0 0 4px rgba(232, 0, 61, .22) !important; }
+html body .sheet.alert-mode .trip-alert .stop-label { text-transform: none !important; letter-spacing: 0 !important; font-size: 11px !important; font-weight: 600 !important; color: var(--muted, #8a8f98) !important; }
+html body .sheet.alert-mode .trip-alert .stop-address { font-size: 16px !important; font-weight: 700 !important; }
+html body .sheet.alert-mode .trip-alert .fare-row { display: flex !important; align-items: baseline; justify-content: space-between; padding: 10px 2px !important; border: 0 !important; background: transparent !important; }
+html body .sheet.alert-mode .trip-alert .fare-row + .fare-row { border-top: 1px solid var(--line, #262a31) !important; }
+html body .sheet.alert-mode .trip-alert .fare-row + .fare-row .fare-value { font-family: "Archivo", "Inter", sans-serif; font-variation-settings: "wdth" 112; font-size: 30px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+html body .sheet.alert-mode .trip-alert .fare-label { font-size: 13px !important; color: var(--muted, #8a8f98) !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body .sheet.alert-mode .trip-alert .alert-title { font-size: 26px !important; }
+@media (max-width: 700px) {
+  html body .sheet.alert-mode { max-height: 78dvh; }
+  html body .sheet.alert-mode .sheet-inner { padding-bottom: max(16px, env(safe-area-inset-bottom)) !important; }
+}
