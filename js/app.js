@@ -452,6 +452,7 @@ function startTripAlert(tripId, fallback) {
     if (generation !== tripAlertGeneration || tripAlertTripId !== String(tripId)) return;
     if (document.visibilityState === 'visible') {
       if (playNativeSound('trip_' + preferences.tone)) return;
+      if (window.LivreSound?.isReady()) { window.LivreSound.play(supportedToneSource(), 1); return; }
       beep().then(played => {
         if (generation === tripAlertGeneration && tripAlertTripId === String(tripId) && !played) fallback();
       });
@@ -472,44 +473,15 @@ function playNativeSound(name) {
   } catch (_) { return false; }
 }
 
-// Sonidos cortos de la interfaz (toque de botón) generados al momento: sin demora ni archivos.
-let uiAudioContext = null;
-function getUiAudioContext() {
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
-    if (!uiAudioContext) uiAudioContext = new AudioContextClass();
-    if (uiAudioContext.state === 'suspended') uiAudioContext.resume().catch(() => {});
-    return uiAudioContext;
-  } catch (_) { return null; }
+// Toques de botón y sonidos cortos: js/livre-sound.js (librería SND), igual en toda la suite.
+function configureLivreSound() {
+  window.LivreSound?.configure({
+    tapEnabled: () => preferences.tapSound !== false,
+    volume: () => Math.max(0, Math.min(100, Number(preferences.volume))) / 100,
+  });
 }
-function playTapSound() {
-  if (preferences.tapSound === false || Number(preferences.volume) <= 0) return;
-  const context = getUiAudioContext();
-  if (!context || context.state !== 'running') return;
-  const now = context.currentTime;
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.type = 'sine';
-  oscillator.frequency.setValueAtTime(780, now);
-  oscillator.frequency.exponentialRampToValueAtTime(420, now + 0.035);
-  const level = 0.22 * Math.max(0, Math.min(1, Number(preferences.volume) / 100));
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-  oscillator.connect(gain).connect(context.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.1);
-}
-const TAP_SOUND_SELECTOR = 'button, [role="button"], a[href], .operational-panel-button, select, input[type="checkbox"], input[type="radio"]';
-function installTapSound() {
-  document.addEventListener('pointerdown', event => {
-    const target = event.target?.closest?.(TAP_SOUND_SELECTOR);
-    if (!target || target.disabled) return;
-    getUiAudioContext();
-    playTapSound();
-  }, { capture: true, passive: true });
-}
+function playTapSound() { window.LivreSound?.play('tap', 0.8); }
+function installTapSound() { configureLivreSound(); }
 
 async function beep() {
   try {
@@ -3049,7 +3021,7 @@ async function requestMessageWithRetry(url, options, attempts = 2) {
   }
   throw lastError || Error('No se pudo enviar');
 }
-const MESSAGE_TONE_SOURCES = ['assets/audio/livre-mensaje.mp3', 'assets/audio/livre-mensaje.ogg'];
+const MESSAGE_TONE_SOURCES = ['assets/audio/snd-mensaje.mp3'];
 
 function createMessageNotificationAudio() {
   const source = MESSAGE_TONE_SOURCES.find(path => {
@@ -3067,6 +3039,7 @@ function createMessageNotificationAudio() {
 // elemento HTML no puede pasar de 1). A 70% de volumen queda ~2x el nivel anterior.
 async function playMessageNotification() {
   if (playNativeSound('message')) return;
+  if (window.LivreSound?.isReady()) { window.LivreSound.play('message', 1); return; }
   try {
     // Sin esperar a que se "desbloquee" el audio: antes podía quedar trabado y no sonar nunca.
     const audio = createMessageNotificationAudio();
@@ -3530,7 +3503,7 @@ $('historyRefresh').onclick = loadDriverHistory;
 $('historyModal').onclick = e => { if (e.target.id === 'historyModal') setModalOpen('historyModal', false); };
 $('settingsClose').onclick = () => setModalOpen('settingsModal', false);
 $('settingsModal').onclick = e => { if (e.target.id === 'settingsModal') setModalOpen('settingsModal', false); };
-$('tonePreview').onclick = () => { if (playNativeSound('trip_' + preferences.tone)) return; unlockAlertAudio(); beep(); };
+$('tonePreview').onclick = () => { if (playNativeSound('trip_' + preferences.tone)) return; if (window.LivreSound) { window.LivreSound.play(supportedToneSource(), 1); return; } unlockAlertAudio(); beep(); };
 $('arrivalTone').onchange = e => { preferences.tone = e.target.value; alertAudioUnlocked = false; alertAudioUnlockPromise = null; alertAudio = null; savePreferences(); void unlockAlertAudio(); };
 $('themeSelect').onchange = e => { preferences.theme = e.target.value === 'light' ? 'light' : 'dark'; savePreferences(); loadPreferences(); };
 $('tapSoundSetting').onchange = e => { preferences.tapSound = e.target.checked; savePreferences(); if (e.target.checked) playTapSound(); };
