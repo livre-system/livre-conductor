@@ -6,7 +6,11 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ServiceInfo;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
@@ -16,6 +20,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Base64;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
@@ -23,6 +29,7 @@ import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.google.android.gms.location.CurrentLocationRequest;
 
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -54,6 +61,40 @@ public class LocationService extends Service {
     // settings and will not repair a channel previously made silent.
     private static final String TRIP_CHANNEL = "livre_trips_v4";
     private static final int FOREGROUND_ID = 7;
+    public static final String ACTION_TOKEN_REFRESHED = "com.livre.conductor.TOKEN_REFRESHED";
+    /** Sin ubicación nueva durante este tiempo, se reinicia la búsqueda de GPS. */
+    private static final long STALE_FIX_MS = 45000L;
+    /** El token se renueva cuando le quedan menos de 6 horas. */
+    private static final long TOKEN_REFRESH_MARGIN_MS = 6L * 60L * 60L * 1000L;
+    private static final long TOKEN_REFRESH_RETRY_MS = 5L * 60L * 1000L;
+
+    private static volatile LocationService instance;
+    private PowerManager.WakeLock wakeLock;
+    private ScheduledFuture<?> watchdog;
+    private volatile long lastFixAt;
+    private volatile long lastSentAt;
+    private volatile long lastRefreshAttemptAt;
+    private volatile boolean refreshing;
+    private boolean providerReceiverRegistered;
+    private final BroadcastReceiver providerReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            // El chofer volvió a prender la ubicación: retomar sin reabrir la app.
+            if (PermissionGate.locationProviderEnabled(LocationService.this)) {
+                android.util.Log.i(TAG, "Ubicación del teléfono activada: reanudando GPS");
+                requestUpdates();
+            }
+            updateForegroundNotification();
+        }
+    };
+
+    static boolean isRunning() { return instance != null; }
+
+    static boolean setVisibleIfRunning(boolean visible) {
+        LocationService service = instance;
+        if (service == null) return false;
+        service.appVisible = visible;
+        return true;
+    }
 
     private LocationManager manager;
     private FusedLocationProviderClient fused;
@@ -74,6 +115,7 @@ public class LocationService extends Service {
         @Override public void onLocationChanged(Location location) {
             android.util.Log.i(TAG, "GPS fallback callback provider=" + location.getProvider()
                     + " accuracy_m=" + location.getAccuracy());
+            lastFixAt = System.currentTimeMillis();
             sendLocation(location);
         }
     };
@@ -84,6 +126,7 @@ public class LocationService extends Service {
                 return;
             }
             fusedCallbackReceived = true;
+            lastFixAt = System.currentTimeMillis();
             Location location = result.getLastLocation();
             android.util.Log.i(TAG, "Fused callback provider=" + location.getProvider()
                     + " accuracy_m=" + location.getAccuracy());
@@ -97,6 +140,54 @@ public class LocationService extends Service {
         manager = (LocationManager) getSystemService(LOCATION_SERVICE);
         fused = LocationServices.getFusedLocationProviderClient(this);
         connectivity = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        instance = this;
+        acquireWakeLock();
+        try {
+            IntentFilter filter = new IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(providerReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(providerReceiver, filter);
+            providerReceiverRegistered = true;
+        } catch (RuntimeException ignored) {}
+    }
+
+    /** Mantiene la CPU despierta para que los envíos no se frenen con la pantalla apagada. */
+    private void acquireWakeLock() {
+        try {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            if (power == null) return;
+            if (wakeLock == null) {
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Livre:Ubicacion");
+                wakeLock.setReferenceCounted(false);
+            }
+            wakeLock.acquire(2L * 60L * 60L * 1000L);
+        } catch (RuntimeException error) {
+            android.util.Log.w(TAG, "WakeLock no disponible: " + error.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Android exige llamar startForeground cada vez que se usa startForegroundService.
+     * Antes solo se llamaba la primera vez y en algunos casos el sistema cerraba la app.
+     */
+    private boolean enterForeground() {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(FOREGROUND_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            } else {
+                startForeground(FOREGROUND_ID, notification());
+            }
+            return true;
+        } catch (RuntimeException error) {
+            android.util.Log.e(TAG, "No se pudo iniciar el servicio en primer plano: " + error.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private void updateForegroundNotification() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) {
+            try { nm.notify(FOREGROUND_ID, notification()); } catch (RuntimeException ignored) {}
+        }
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -117,21 +208,26 @@ public class LocationService extends Service {
                 } catch (Exception ignored) { fallbackTrip = null; }
             }
         }
+        boolean foreground = enterForeground();
         SessionStore.Session session = SessionStore.read(this);
-        if (session == null || !PermissionGate.operational(this)) {
+        if (!foreground || session == null || !PermissionGate.canTrack(this)) {
             token = null;
             api = null;
+            stopForegroundCompat();
             stopSelf();
             return START_NOT_STICKY;
         }
         token = session.token;
         api = session.api;
+        acquireWakeLock();
 
         if (tripPoll == null) {
-            startForeground(FOREGROUND_ID, notification());
             networkAvailable = hasValidatedNetwork();
             registerConnectivityCallback();
             tripPoll = network.scheduleWithFixedDelay(this::pollTripsIfBackground, 2, 5, TimeUnit.SECONDS);
+        }
+        if (watchdog == null) {
+            watchdog = network.scheduleWithFixedDelay(this::watchdogTick, 30, 30, TimeUnit.SECONDS);
         }
         requestUpdates();
         if (fallbackTripId != null && fallbackTrip != null) {
@@ -151,7 +247,7 @@ public class LocationService extends Service {
     }
 
     private void requestUpdates() {
-        if (manager == null || fused == null || token == null || api == null || !PermissionGate.operational(this)) {
+        if (manager == null || fused == null || token == null || api == null || !PermissionGate.canTrack(this)) {
             android.util.Log.w(TAG, "Solicitud omitida: sesión/permisos no operativos");
             return;
         }
@@ -160,6 +256,9 @@ public class LocationService extends Service {
             return;
         }
         fusedCallbackReceived = false;
+        if (gpsFallbackRequested) {
+            try { manager.removeUpdates(listener); } catch (RuntimeException ignored) {}
+        }
         gpsFallbackRequested = false;
         android.util.Log.i(TAG, "Solicitando Fused PRIORITY_HIGH_ACCURACY intervalo_ms=15000");
         try {
@@ -212,19 +311,22 @@ public class LocationService extends Service {
     }
 
     private void sendLocation(Location location) {
-        final String currentToken = token;
-        final String currentApi = api;
-        if (currentToken == null || currentApi == null || !PermissionGate.operational(this)
-                || !SessionStore.hasCurrentSession(this, currentToken, currentApi)) {
-            if (!PermissionGate.operational(this)) stopSelf();
-            return;
-        }
+        if (location == null) return;
+        if (!PermissionGate.canTrack(this)) { stopSelf(); return; }
         network.execute(() -> {
+            // Siempre la sesión vigente: si el token se renovó, se usa el nuevo.
+            SessionStore.Session session = SessionStore.read(this);
+            if (session == null) return;
+            token = session.token;
+            api = session.api;
+            final String currentToken = session.token;
+            final String currentApi = session.api;
 
             String activeTripId = null;
             try {
                 if (!SessionStore.hasCurrentSession(this, currentToken, currentApi)) return;
                 postLocation(currentApi, currentToken, sessionDeviceId(), "/mobility/driver/location", location);
+                lastSentAt = System.currentTimeMillis();
                 sendBroadcast(new Intent(MainActivity.ACTION_LOCATION_STATUS)
                         .setPackage(getPackageName())
                         .putExtra("status", "updated")
@@ -251,11 +353,13 @@ public class LocationService extends Service {
 
 
     private void pollTripsIfBackground() {
-        if (!PermissionGate.operational(this) || !SessionStore.isValid(this)) {
+        if (!PermissionGate.canTrack(this) || !SessionStore.isValid(this)) {
             android.util.Log.w(TAG, "Trip poll detenido: permisos o sesión no operativos");
             stopSelf();
             return;
         }
+        SessionStore.Session fresh = SessionStore.read(this);
+        if (fresh != null) { token = fresh.token; api = fresh.api; }
         if (appVisible || token == null || api == null || !networkAvailable
                 || !SessionStore.hasCurrentSession(this, token, api)) {
             android.util.Log.d(TAG, "Trip poll omitido visible=" + appVisible + " network=" + networkAvailable);
@@ -303,6 +407,9 @@ public class LocationService extends Service {
     private void handleRequestFailure(RequestFailure failure) {
         switch (failure.kind) {
             case UNAUTHORIZED:
+                // Token vencido: renovarlo antes de cortar el GPS.
+                if (!refreshToken(true)) clearCredentialsAndStop();
+                break;
             case FORBIDDEN:
                 clearCredentialsAndStop();
                 break;
@@ -357,6 +464,109 @@ public class LocationService extends Service {
             }
         } catch (RuntimeException ignored) {
             connectivityCallback = null;
+        }
+    }
+
+    /** Cada 30 s: renueva el token si hace falta y reactiva el GPS si dejó de llegar. */
+    private void watchdogTick() {
+        try {
+            acquireWakeLock();
+            if (SessionStore.read(this) == null) return;
+            maybeRefreshToken();
+            long now = System.currentTimeMillis();
+            long since = now - Math.max(lastFixAt, lastSentAt);
+            if (since > STALE_FIX_MS && PermissionGate.canTrack(this)
+                    && PermissionGate.locationProviderEnabled(this)) {
+                android.util.Log.w(TAG, "Sin ubicación hace " + (since / 1000) + " s: reactivando GPS");
+                new android.os.Handler(Looper.getMainLooper()).post(() -> {
+                    requestUpdates();
+                    requestGpsFallback();
+                    requestOneShotFix();
+                });
+            }
+        } catch (RuntimeException error) {
+            android.util.Log.e(TAG, "Watchdog error=" + error.getClass().getSimpleName());
+        }
+    }
+
+    private void requestOneShotFix() {
+        if (fused == null || !PermissionGate.canTrack(this)) return;
+        try {
+            CurrentLocationRequest request = new CurrentLocationRequest.Builder()
+                    .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                    .setMaxUpdateAgeMillis(20000L)
+                    .setDurationMillis(20000L)
+                    .build();
+            fused.getCurrentLocation(request, null).addOnSuccessListener(location -> {
+                if (location != null) {
+                    lastFixAt = System.currentTimeMillis();
+                    sendLocation(location);
+                }
+            });
+        } catch (SecurityException | IllegalStateException error) {
+            android.util.Log.w(TAG, "Ubicación puntual no disponible: " + error.getClass().getSimpleName());
+        }
+    }
+
+    private void maybeRefreshToken() {
+        SessionStore.Session session = SessionStore.read(this);
+        if (session == null) return;
+        long expiresAt = tokenExpiresAt(session.token);
+        if (expiresAt <= 0 || expiresAt - System.currentTimeMillis() > TOKEN_REFRESH_MARGIN_MS) return;
+        if (System.currentTimeMillis() - lastRefreshAttemptAt < TOKEN_REFRESH_RETRY_MS) return;
+        refreshToken(false);
+    }
+
+    /**
+     * Pide un token nuevo al servidor. Devuelve false solo si el servidor confirma
+     * que la sesión ya no sirve; ante falta de señal se considera "reintentar luego".
+     */
+    private synchronized boolean refreshToken(boolean afterUnauthorized) {
+        SessionStore.Session session = SessionStore.read(this);
+        if (session == null) return false;
+        if (refreshing) return true;
+        refreshing = true;
+        lastRefreshAttemptAt = System.currentTimeMillis();
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(trimApi(session.api) + "/auth/driver/refresh");
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Authorization", "Bearer " + session.token);
+            connection.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream out = connection.getOutputStream()) { out.write("{}".getBytes(StandardCharsets.UTF_8)); }
+            int status = connection.getResponseCode();
+            android.util.Log.i(TAG, "POST /auth/driver/refresh HTTP " + status);
+            if (status == 401 || status == 403) return false;
+            // 404: servidor viejo sin renovación. Si el token ya fue rechazado, no hay salida.
+            if (status == 404) return !afterUnauthorized;
+            if (status < 200 || status >= 300) return true;
+            String newToken = new JSONObject(readBody(connection.getInputStream())).optString("token", "");
+            if (newToken.isEmpty() || !SessionStore.save(this, newToken, session.api)) return true;
+            token = newToken;
+            api = session.api;
+            sendBroadcast(new Intent(ACTION_TOKEN_REFRESHED).setPackage(getPackageName()).putExtra("token", newToken));
+            return true;
+        } catch (Exception error) {
+            android.util.Log.w(TAG, "Renovación de sesión pendiente: " + error.getClass().getSimpleName());
+            return true;
+        } finally {
+            if (connection != null) connection.disconnect();
+            refreshing = false;
+        }
+    }
+
+    static long tokenExpiresAt(String jwt) {
+        try {
+            String[] parts = jwt.split("\\.");
+            if (parts.length < 2) return 0L;
+            byte[] decoded = Base64.decode(parts[1], Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+            return new JSONObject(new String(decoded, StandardCharsets.UTF_8)).optLong("exp", 0L) * 1000L;
+        } catch (Exception ignored) {
+            return 0L;
         }
     }
 
@@ -526,7 +736,9 @@ public class LocationService extends Service {
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pending = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, LOCATION_CHANNEL) : new Notification.Builder(this);
-        return builder.setContentTitle("Livre: ubicación activa").setContentText("La ubicación se comparte para seguridad, incluso en segundo plano.").setSmallIcon(com.livre.conductor.R.drawable.ic_launcher).setContentIntent(pending).setOngoing(true).build();
+        boolean enabled = PermissionGate.locationProviderEnabled(this);
+        return builder.setContentTitle(enabled ? "Livre: ubicación activa" : "Livre: ubicación apagada")
+                .setContentText(enabled ? "La ubicación se comparte para seguridad, incluso en segundo plano." : "Activá la ubicación del teléfono para seguir recibiendo viajes.").setSmallIcon(com.livre.conductor.R.drawable.ic_launcher).setContentIntent(pending).setOngoing(true).build();
     }
 
     private void clearCredentialsAndStop() {
@@ -561,7 +773,22 @@ public class LocationService extends Service {
         }
     }
 
+    private void stopForegroundCompat() {
+        try {
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
+        } catch (RuntimeException ignored) {}
+    }
+
     @Override public void onDestroy() {
+        if (instance == this) instance = null;
+        if (watchdog != null) watchdog.cancel(true);
+        if (providerReceiverRegistered) {
+            try { unregisterReceiver(providerReceiver); } catch (RuntimeException ignored) {}
+            providerReceiverRegistered = false;
+        }
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (RuntimeException ignored) {}
+        }
         if (manager != null) manager.removeUpdates(listener);
         if (fused != null) {
             try { fused.removeLocationUpdates(fusedCallback); } catch (RuntimeException ignored) {}

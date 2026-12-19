@@ -1278,7 +1278,7 @@ async function loadTrips() {
       signal: controller.signal,
     });
     httpStatus = r.status;
-    if (r.status === 401) { logout(); return false; }
+    if (r.status === 401) { void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
     const nextTrips = await r.json();
     const operationalTrips = operationalTripsOnly(nextTrips);
@@ -1557,6 +1557,7 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
     if (navigator.onLine === false || e?.name === 'TypeError') queuePendingGpsLocation(lat, lng, accuracy, sessionEpoch);
     diagLog('gps_send_end', { durationMs: Math.round(performance.now() - startedAt), result: 'error', error: String(e?.message || e).slice(0, 80) });
     if (String(e?.message || '').includes('driver-location:401')) {
+      if (await refreshDriverToken(true)) return;
       try { window.AndroidGps?.clearSession?.(); } catch (_) {}
       clearWebSession();
       $('appView').classList.add('hidden');
@@ -2386,7 +2387,7 @@ async function loadOtherDrivers() {
   otherDriversRequestInFlight = true;
   try {
     const r = await fetch(`${API}/mobility/driver/active-locations?_=${Date.now()}`, { headers: h(), cache: 'no-store' });
-    if (r.status === 401) { logout(); return false; }
+    if (r.status === 401) { void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
     const data = await r.json();
     if (requestEpoch !== authEpoch || requestToken !== token) return false;
@@ -2491,7 +2492,7 @@ async function loadOperationalStatus() {
   const requestToken = token;
   try {
     const r = await fetch(`${API}/mobility/driver/operational-status`, { headers: h(), cache: 'no-store' });
-    if (r.status === 401) { logout(); return false; }
+    if (r.status === 401) { void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
     const data = await r.json();
     if (requestEpoch !== authEpoch || requestToken !== token) return false;
@@ -2518,7 +2519,7 @@ async function changeOperationalStatus(status) {
     const r = await fetch(`${API}/mobility/driver/operational-status`, {
       method: 'PUT', headers: h(), body: JSON.stringify({ status }),
     });
-    if (r.status === 401) { operationalStatus = previousStatus; renderOperationalStatus(); logout(); return false; }
+    if (r.status === 401) { operationalStatus = previousStatus; renderOperationalStatus(); void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
     const data = await r.json().catch(() => ({ status }));
     if (!OPERATIONAL_STATUS_LABELS[data.status]) throw Error('invalid-status');
@@ -2593,7 +2594,7 @@ async function loadDriverHistory() {
   historyNotice('Cargando…');
   try {
     const r = await fetch(`${API}/mobility/driver/history?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`, { headers: h(), cache: 'no-store' });
-    if (r.status === 401) { logout(); return false; }
+    if (r.status === 401) { void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
     const data = await r.json();
     if (requestSequence !== historyRequestSequence) return false;
@@ -2732,6 +2733,46 @@ window.onNativeLocationStatus = (status, latitude, longitude) => {
   }
 };
 
+/* Renovación de sesión: el token del chofer vence y antes eso cortaba el GPS.
+   Se renueva solo mientras la sesión del dispositivo siga activa. */
+const TOKEN_REFRESH_MARGIN_MS = 6 * 60 * 60 * 1000;
+let tokenRefreshPromise = null;
+function tokenExpiresAtMs() {
+  const exp = Number(tokenClaims().exp);
+  return Number.isFinite(exp) ? exp * 1000 : 0;
+}
+function refreshDriverToken(force = false) {
+  if (DEMO || !token) return Promise.resolve(false);
+  if (!force && tokenExpiresAtMs() - Date.now() > TOKEN_REFRESH_MARGIN_MS) return Promise.resolve(false);
+  if (tokenRefreshPromise) return tokenRefreshPromise;
+  const previous = token;
+  tokenRefreshPromise = (async () => {
+    try {
+      const r = await fetch(`${API}/auth/driver/refresh`, { method: 'POST', headers: { 'Authorization': `Bearer ${previous}` } });
+      if (!r.ok) return false;
+      const data = await r.json();
+      if (!data?.token || token !== previous) return false;
+      applyRefreshedToken(data.token, true);
+      return true;
+    } catch (_) { return false; }
+    finally { setTimeout(() => { tokenRefreshPromise = null; }, 0); }
+  })();
+  return tokenRefreshPromise;
+}
+function applyRefreshedToken(newToken, notifyNative) {
+  if (!newToken || newToken === token) return;
+  token = newToken;
+  try { localStorage.setItem('livre_driver_token', newToken); } catch (_) {}
+  if (notifyNative && NATIVE_SHELL) startNativeBackgroundLocation();
+  diagLog('driver_token_refreshed', { native: !!notifyNative });
+}
+async function handleUnauthorized() {
+  if (await refreshDriverToken(true)) return;
+  logout();
+}
+window.onNativeTokenRefreshed = newToken => { applyRefreshedToken(String(newToken || ''), false); return true; };
+setInterval(() => { void refreshDriverToken(); }, 30 * 60 * 1000);
+
 function onNativeSessionExpired() {
   logout();
   return true;
@@ -2820,6 +2861,7 @@ window.addEventListener('online', handleNetworkOnline);
 window.addEventListener('offline', handleNetworkOffline);
 
 function openApp() {
+  void refreshDriverToken();
   const claims = tokenClaims();
   currentDriverUserId = String(claims.sub || '');
   ownTracePoints = [];
@@ -3230,6 +3272,7 @@ async function endHandieConversation() {
     }
     handiePermissionStream?.getTracks().forEach(track => track.stop());
     handiePermissionStream = null;
+    try { window.AndroidGps?.setVoiceActive?.(false); } catch (_) {}
     await closeHandieSession(sessionId);
     setHandieState(false, 'Livi inactiva');
   })().finally(() => { handieClosingPromise = null; });
@@ -3245,9 +3288,13 @@ async function startHandieConversation() {
   try {
     if (!DEMO) {
       if (!navigator.mediaDevices?.getUserMedia) throw Error('Este dispositivo no permite usar el micrófono desde la aplicación.');
-      handiePermissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // La pista se mantiene activa: ElevenLabs necesita capturarla durante toda la sesión.
-      // No detenerla aquí; se libera en endHandieConversation().
+      // Solo confirma el permiso. ElevenLabs abre su propio micrófono con
+      // cancelación de eco: mantener esta captura abierta en paralelo hacía
+      // que Livi se escuchara cortada y no entendiera bien al chofer.
+      const permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permissionStream.getTracks().forEach(track => track.stop());
+      handiePermissionStream = null;
+      try { window.AndroidGps?.setVoiceActive?.(true); } catch (_) {}
     }
     setHandieState(false, 'Conectando con Livi…');
     const sessionId = await ensureHandieSession();
@@ -3328,6 +3375,7 @@ async function startHandieConversation() {
         handieReconnectAttempts += 1;
         if (handieReconnectAttempts > 2) {
           handieConversation = null;
+          try { window.AndroidGps?.setVoiceActive?.(false); } catch (_) {}
           setHandieState(false, 'Livi no pudo conectarse. Tocá el botón para reintentar.');
           return;
         }
@@ -3348,6 +3396,7 @@ async function startHandieConversation() {
     handieConversation = null;
     handiePermissionStream?.getTracks().forEach(track => track.stop());
     handiePermissionStream = null;
+    try { window.AndroidGps?.setVoiceActive?.(false); } catch (_) {}
     setHandieState(false, error?.message || 'No se pudo iniciar Livi.');
     showNotice(error?.message || 'No se pudo iniciar Livi.');
     diagLog('handie_voice_start_failed', { error: String(error?.message || error).slice(0, 120) });
@@ -3437,6 +3486,7 @@ window.addEventListener('pageshow', () => {
   startTripsPolling();
 });
 window.onNativeAppResume = () => {
+  void refreshDriverToken();
   gpsSuspended = true;
   restartGpsAfterBackground();
   startTripsPolling();
