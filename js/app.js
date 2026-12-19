@@ -844,7 +844,7 @@ function render() {
       <div class="trip-alert">
         <div class="alert-badge">
           <span class="alert-pulse"></span>
-          ${DEMO ? '🧪 DEMO — ' : ''}${isScheduled ? 'VIAJE PROGRAMADO' : 'Viaje nuevo'}
+          ${DEMO ? '🧪 DEMO — ' : ''}${isScheduled ? 'Viaje programado' : 'Viaje nuevo'}
         </div>
         <div class="alert-title">${scheduledAccepted ? 'Viaje programado aceptado' : isScheduled ? '¿Aceptás este viaje programado?' : '¿Aceptás este viaje?'}</div>
         ${isScheduled ? `<div class="scheduled-trip-highlight"><small>HORA DEL VIAJE</small><strong>${esc(scheduledTripLabel(t.scheduled_at))}</strong><span>La búsqueda comienza con anticipación. Aceptá para reservar este horario.</span></div>` : ''}
@@ -881,11 +881,11 @@ function render() {
         ${tripKmRowHtml(t)}
         <div class="alert-actions">
           ${scheduledAccepted
-            ? '<button class="btn-accept" disabled>✓ VIAJE ACEPTADO</button><button class="btn-primary green" onclick="startScheduledTrip()">→ SALIR HACIA EL ORIGEN</button>'
-            : '<button class="btn-accept" onclick="acceptTrip()">✓ ACEPTAR</button>'}
+            ? '<button class="btn-accept" disabled>Viaje aceptado</button><button class="btn-primary green" onclick="startScheduledTrip()">Salir hacia el origen</button>'
+            : '<button class="btn-accept" onclick="acceptTrip()">Aceptar viaje</button>'}
           ${st === 'assigned'
-            ? '<button class="btn-reject" onclick="rejectTrip()">✕ Rechazar</button>'
-            : '<button class="btn-reject" onclick="dismissTrip()">✕ No aceptar</button>'}
+            ? '<button class="btn-reject" onclick="rejectTrip()">Rechazar</button>'
+            : '<button class="btn-reject" onclick="dismissTrip()">No aceptar</button>'}
         </div>
       </div>
       ${tripQueueHtml(t)}
@@ -914,8 +914,8 @@ function render() {
   const activeAddress = toPickup ? t.origin : t.destination;
 
   let primaryBtn = '';
-  if (isEnRoute)     primaryBtn = `<button class="btn-primary green"${statusChangeInFlight ? ' disabled' : ''} onclick="nextStatus()">LLEGUÉ — Estoy afuera</button>`;
-  if (isArriving)    primaryBtn = `<button class="btn-primary green"${statusChangeInFlight ? ' disabled' : ''} onclick="nextStatus()">INICIAR VIAJE</button>`;
+  if (isEnRoute)     primaryBtn = `<button class="btn-primary green"${statusChangeInFlight ? ' disabled' : ''} onclick="nextStatus()">Llegué, estoy afuera</button>`;
+  if (isArriving)    primaryBtn = `<button class="btn-primary green"${statusChangeInFlight ? ' disabled' : ''} onclick="nextStatus()">Iniciar viaje</button>`;
   if (isInProgress)  primaryBtn = `<button class="btn-primary"${statusChangeInFlight ? ' disabled' : ''} onclick="nextStatus()">Finalizar viaje</button>`;
   if (isCompleted)   primaryBtn = `<button class="btn-primary" disabled>Viaje finalizado</button>`;
 
@@ -3363,7 +3363,7 @@ const TOUR_STEPS = [
   { target: '#tripsHistoryButton', text: '📋 Mis viajes: acá ves los viajes que hiciste.' },
   { target: '#handieButton', text: 'Livi: tocá este botón y hablale. Te ayuda por voz.' },
   { target: '.operational-panel', text: 'Estado del conductor: tocá 🟢 Disponible para empezar a recibir viajes. Si no vas a trabajar, tocá ⚪ No disponible.' },
-  { target: '#sheet', text: 'Cuando entra un viaje, tocá ACEPTAR. Después seguí la ruta, tocá LLEGUÉ al llegar, INICIAR VIAJE con el pasajero y Finalizar viaje al terminar.' },
+  { target: '#sheet', text: 'Cuando entra un viaje, tocá Aceptar viaje. Después seguí la ruta, tocá Llegué al llegar, Iniciar viaje con el pasajero y Finalizar viaje al terminar.' },
 ];
 let tourIndex = 0;
 let tourPersist = false;
