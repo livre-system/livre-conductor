@@ -203,3 +203,55 @@ html body .sheet.active-mode .active-compact-destination,
 html body .sheet .alert-badge { text-transform: none !important; letter-spacing: 0 !important; }
 html body.trip-active .sheet.active-mode { border-top-color: var(--line) !important; }
 html body.trip-active .sheet.active-mode .active-compact-summary, html body.trip-active .sheet.active-mode .active-compact-summary * { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Diseño "mapa primero" (como la presentación)
+═══════════════════════════════════════════════════════════════ */
+@keyframes uiOfferUp { from { transform: translateY(100%) } to { transform: none } }
+@keyframes uiOfferUpCenter { from { transform: translate(-50%, 100%) } to { transform: translate(-50%, 0) } }
+
+/* Encabezado flotando sobre el mapa: logo y botones en pastillas */
+html body #appView .topbar {
+  position: absolute !important; top: 0; left: 0; right: 0; z-index: 40;
+  min-height: 0 !important; padding: max(12px, env(safe-area-inset-top)) 12px 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  pointer-events: none;
+}
+html body #appView .topbar > * { pointer-events: auto; }
+html body #appView .topbar-left,
+html body #appView .topbar-right {
+  display: flex; align-items: center; gap: 6px; padding: 6px;
+  border: 1px solid var(--line); border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+html body #appView .topbar-left { padding: 6px 12px; }
+html body #appView .topbar-logo-image { height: 28px; width: auto; filter: none; }
+html body #appView .topbar .gps-led { margin: 0 4px; }
+html body #appView .leaflet-top.leaflet-right { margin-top: calc(max(12px, env(safe-area-inset-top)) + 62px); }
+
+/* Oferta de viaje: hoja inferior que sube (como la presentación) */
+html body .sheet.alert-mode {
+  top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+  width: 100% !important; max-height: min(86dvh, 640px) !important;
+  transform: none !important; border-radius: 26px 26px 0 0 !important; border-bottom: 0 !important;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, .35), 0 0 0 100vmax rgba(10, 12, 16, .35) !important;
+  animation: uiOfferUp .42s var(--ui-ease) both !important;
+}
+@media (min-width: 701px) {
+  html body .sheet.alert-mode {
+    left: 50% !important; right: auto !important; width: min(460px, 100vw) !important;
+    transform: translate(-50%, 0) !important;
+    animation: uiOfferUpCenter .42s var(--ui-ease) both !important;
+  }
+}
+html body .sheet.alert-mode .sheet-inner { padding: 4px 20px max(20px, env(safe-area-inset-bottom)) !important; max-height: none !important; }
+html body .sheet.alert-mode .alert-title { font-size: 26px !important; letter-spacing: -.02em; }
+html body .sheet.alert-mode .alert-badge { background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--muted) !important; font-size: 12px !important; }
+html body .sheet.alert-mode .route-card { padding: 14px 16px !important; }
+html body .sheet.alert-mode .stop-address { font-size: 16px !important; }
+html body .sheet.alert-mode .fare-row { background: transparent !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; padding: 12px 2px !important; margin: 0 !important; }
+html body .sheet.alert-mode .fare-row:last-of-type .fare-value { font-size: 26px !important; font-weight: 800; }
+html body .sheet.alert-mode .alert-actions { display: grid !important; grid-template-columns: 1fr 1.6fr; gap: 10px !important; margin-top: 10px; }
+html body .sheet.alert-mode .alert-actions .btn-reject { order: 1; min-height: 54px !important; border-radius: 16px !important; }
+html body .sheet.alert-mode .alert-actions .btn-accept { order: 2; min-height: 54px !important; border-radius: 16px !important; font-size: 16px !important; }
