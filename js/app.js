@@ -2156,7 +2156,8 @@ async function loadTripRoute(phase) {
         L.marker(routeLayers.pickup.points[routeLayers.pickup.points.length - 1], { icon: endpointIcon(svgOrigin), title: 'Punto de recogida', zIndexOffset: 900 }).addTo(map),
         L.marker(routeLayers.trip.points[routeLayers.trip.points.length - 1], { icon: endpointIcon(svgDest), title: 'Destino', zIndexOffset: 900 }).addTo(map),
       );
-    if (marker) { marker.setIcon(taxiIcon); marker.setZIndexOffset(1000); }
+    // El autito conserva el color del estado (verde/gris/rojo); antes la ruta lo pintaba rojo.
+    if (marker) { marker.setIcon(vehicleIconForStatus()); marker.setZIndexOffset(1000); }
     phases.forEach(routePhase => {
       const layer = routeLayers[routePhase];
       const active = routePhase === phase;
