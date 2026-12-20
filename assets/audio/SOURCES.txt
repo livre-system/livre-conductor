@@ -22,3 +22,6 @@ remain unreferenced in the debug directory to preserve pre-existing local files.
 
 livre-viaje.(mp3|ogg), livre-mensaje.(mp3|ogg)
   Tonos propios de Livre, sintetizados para este proyecto (sin licencias de terceros).
+
+car-horn, bus-horn, truck-horn (2026-12-20)
+  Reemplazadas por bocinas sintetizadas para Livre (sin licencias de terceros).

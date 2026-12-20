@@ -452,7 +452,7 @@ function startTripAlert(tripId, fallback) {
     if (generation !== tripAlertGeneration || tripAlertTripId !== String(tripId)) return;
     if (document.visibilityState === 'visible') {
       if (playNativeSound('trip_' + preferences.tone)) return;
-      if (window.LivreSound?.isAvailable()) { window.LivreSound.play(supportedToneSource(), 1); return; }
+      if (window.LivreSound?.isAvailable()) { window.LivreSound.play(supportedToneSource(), 1, 'trip'); return; }
       beep().then(played => {
         if (generation === tripAlertGeneration && tripAlertTripId === String(tripId) && !played) fallback();
       });
@@ -3495,14 +3495,14 @@ $('voiceSpeed').onchange = async e => {
 };
 
 $('refreshAppButton').onclick = () => window.location.reload();
-$('settingsButton').onclick = () => setModalOpen('settingsModal', true);
+$('settingsButton').onclick = () => { openSettingsView('menu'); setModalOpen('settingsModal', true); };
 $('driverNotificationsButton').onclick = openDriverNotifications;
 $('driverNotificationsClose').onclick = () => setModalOpen('driverNotificationsModal', false);
 $('driverNotificationsModal').onclick = e => { if (e.target.id === 'driverNotificationsModal') setModalOpen('driverNotificationsModal', false); };
 $('historyClose').onclick = () => setModalOpen('historyModal', false);
 $('historyRefresh').onclick = loadDriverHistory;
 $('historyModal').onclick = e => { if (e.target.id === 'historyModal') setModalOpen('historyModal', false); };
-$('settingsClose').onclick = () => setModalOpen('settingsModal', false);
+$('settingsClose').onclick = () => { window.LivreSound?.stop('preview'); setModalOpen('settingsModal', false); };
 $('settingsModal').onclick = e => { if (e.target.id === 'settingsModal') setModalOpen('settingsModal', false); };
 $('tonePreview').onclick = () => { if (playNativeSound('trip_' + preferences.tone)) return; if (window.LivreSound) { window.LivreSound.play(supportedToneSource(), 1); return; } unlockAlertAudio(); beep(); };
 $('arrivalTone').onchange = e => { preferences.tone = e.target.value; alertAudioUnlocked = false; alertAudioUnlockPromise = null; alertAudio = null; savePreferences(); void unlockAlertAudio(); };
@@ -3652,3 +3652,78 @@ $('tutorialReplay').onclick = () => {
 window.addEventListener('resize', positionTour);
 
 function visibleCount() { return tourVisibleSteps().length; }
+
+
+/* ── Ajustes por secciones (mismo formato que "Mi cuenta" de pasajeros) ── */
+const TONE_CHOICES = [
+  ['livre', 'Livre', 'Tono suave de la app (recomendado)'],
+  ['car_horn', 'Bocina de auto', 'Dos bocinazos cortos'],
+  ['bus_horn', 'Bocina de colectivo', 'Bocina neumática grave'],
+  ['truck_horn', 'Bocina de camión', 'Bocina de aire, profunda'],
+];
+function renderToneChoices() {
+  const box = $('toneChoices');
+  if (!box) return;
+  box.innerHTML = TONE_CHOICES.map(([value, label, hint]) => `<div class="lv-tone${preferences.tone === value ? ' on' : ''}" role="radio" aria-checked="${preferences.tone === value}" tabindex="0" data-tone="${value}"><span class="lv-tone-dot" aria-hidden="true"></span><span class="lv-tone-text"><strong>${label}</strong><small>${hint}</small></span><button type="button" class="lv-tone-play" data-tone-play="${value}" aria-label="Escuchar ${label}">▶ Escuchar</button></div>`).join('');
+}
+let tonePreviewTimer = null;
+function previewTone(tone) {
+  if (tonePreviewTimer) clearTimeout(tonePreviewTimer);
+  document.querySelectorAll('.lv-tone-play').forEach(b => b.classList.toggle('playing', b.dataset.tonePlay === tone));
+  tonePreviewTimer = setTimeout(() => document.querySelectorAll('.lv-tone-play.playing').forEach(b => b.classList.remove('playing')), 2200);
+  if (window.LivreSound) { window.LivreSound.play(supportedToneSource(tone), 1, 'preview'); return; }
+  stopTripAlert(); unlockAlertAudio(); beep();
+}
+function syncSettingsControls() {
+  document.querySelectorAll('#settingsModal [data-seg-for]').forEach(seg => {
+    const select = $(seg.dataset.segFor);
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', select && b.dataset.value === String(select.value)));
+  });
+  $('settingsModal')?.classList.toggle('lv-light', preferences.theme === 'light');
+  renderToneChoices();
+}
+function openSettingsView(view) {
+  const modal = $('settingsModal');
+  if (!modal) return;
+  let title = 'Ajustes';
+  modal.querySelectorAll('[data-set-view]').forEach(section => {
+    const show = section.dataset.setView === view;
+    section.hidden = !show;
+    if (show) title = section.dataset.setTitle || title;
+  });
+  $('settingsTitle').textContent = title;
+  $('settingsBack')?.classList.toggle('hidden', view === 'menu');
+  modal.querySelector('.lv-set-body')?.scrollTo(0, 0);
+  if (view !== 'sounds') window.LivreSound?.stop('preview');
+  syncSettingsControls();
+}
+(function initSectionedSettings() {
+  const modal = $('settingsModal');
+  if (!modal) return;
+  $('settingsBack').onclick = () => openSettingsView('menu');
+  modal.addEventListener('click', event => {
+    const go = event.target.closest('[data-set-go]');
+    if (go) { openSettingsView(go.dataset.setGo); return; }
+    const play = event.target.closest('[data-tone-play]');
+    if (play) { event.stopPropagation(); previewTone(play.dataset.tonePlay); return; }
+    const tone = event.target.closest('[data-tone]');
+    if (tone) {
+      $('arrivalTone').value = tone.dataset.tone;
+      $('arrivalTone').dispatchEvent(new Event('change'));
+      renderToneChoices();
+      previewTone(tone.dataset.tone);
+      return;
+    }
+    const seg = event.target.closest('[data-seg-for] button');
+    if (seg) {
+      const select = $(seg.closest('[data-seg-for]').dataset.segFor);
+      if (select) { select.value = seg.dataset.value; select.dispatchEvent(new Event('change')); }
+      syncSettingsControls();
+    }
+  });
+  modal.addEventListener('keydown', event => {
+    const tone = event.target.closest?.('[data-tone]');
+    if (tone && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); tone.click(); }
+  });
+  syncSettingsControls();
+})();
