@@ -25,3 +25,10 @@ livre-viaje.(mp3|ogg), livre-mensaje.(mp3|ogg)
 
 car-horn, bus-horn, truck-horn (2026-12-20)
   Reemplazadas por bocinas sintetizadas para Livre (sin licencias de terceros).
+
+car-horn-real, bus-horn-real, truck-horn-real (2026-12-20)
+  Grabaciones reales de Joseph Sardin, BigSoundBank (https://bigsoundbank.com), CC0 (dominio público).
+  - Auto: "Klaxons inside car" (#0558), recortado a dos bocinazos.
+  - Colectivo: "Bus horn" (#3594).
+  - Camión: "Truck Horn" (#2721), de Pierre Sibanarco.
+  Recortadas y niveladas para Livre.
