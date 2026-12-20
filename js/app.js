@@ -376,9 +376,9 @@ const TONE_SOURCES = {
   // MP3 covers Safari versions without Ogg/Vorbis support. Ogg remains as
   // a fallback for browsers that prefer it or cannot decode MP3.
   livre: ['assets/audio/livre-viaje.mp3', 'assets/audio/livre-viaje.ogg'],
-  car_horn: ['assets/audio/car-horn-real.mp3', 'assets/audio/car-horn-real.ogg'],
+  car_horn: ['assets/audio/car-horn-2.mp3', 'assets/audio/car-horn-2.ogg'],
   bus_horn: ['assets/audio/bus-horn-real.mp3', 'assets/audio/bus-horn-real.ogg'],
-  truck_horn: ['assets/audio/truck-horn-real.mp3', 'assets/audio/truck-horn-real.ogg'],
+  truck_horn: ['assets/audio/truck-horn-2.mp3', 'assets/audio/truck-horn-2.ogg'],
 };
 const TONE_MIME_TYPES = { mp3: 'audio/mpeg', ogg: 'audio/ogg; codecs="vorbis"' };
 
@@ -3659,7 +3659,7 @@ const TONE_CHOICES = [
   ['livre', 'Livre', 'Tono suave de la app (recomendado)'],
   ['car_horn', 'Bocina de auto', 'Dos bocinazos cortos'],
   ['bus_horn', 'Bocina de colectivo', 'Bocina real de colectivo'],
-  ['truck_horn', 'Bocina de camión', 'Bocina real de camión'],
+  ['truck_horn', 'Bocina de camión', 'Bocina de aire de camión'],
 ];
 function renderToneChoices() {
   const box = $('toneChoices');
