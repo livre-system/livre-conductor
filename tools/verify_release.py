@@ -20,7 +20,7 @@ def main():
     js = text("js/app.js")
 
     assert "applicationId 'com.livre.conductor'" in build
-    assert "versionCode 13" in build and "versionName '2.4.6-v22'" in build
+    assert "versionCode 14" in build and "versionName '2.4.7-v23'" in build
     assert "signingConfig signingConfigs.release" in build
     assert 'TRIP_SILENT_CHANNEL' in service and '/mobility/driver/operational-status' in service
     assert "silent_unavailable" in js

@@ -550,6 +550,8 @@ public class MainActivity extends Activity {
             final int usage;
             if ("trip_livre".equals(name)) { res = com.livre.conductor.R.raw.livre_viaje; usage = AudioAttributes.USAGE_ALARM; }
             else if ("trip_car_horn".equals(name)) { res = com.livre.conductor.R.raw.car_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_bus_horn".equals(name)) { res = com.livre.conductor.R.raw.bus_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_truck_horn".equals(name)) { res = com.livre.conductor.R.raw.truck_horn; usage = AudioAttributes.USAGE_ALARM; }
             else if ("message".equals(name)) { res = com.livre.conductor.R.raw.livre_mensaje; usage = AudioAttributes.USAGE_NOTIFICATION; }
             else return false;
             try {
