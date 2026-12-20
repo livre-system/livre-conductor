@@ -414,15 +414,20 @@ function unlockAlertAudio() {
   if (alertAudioUnlockPromise) return alertAudioUnlockPromise;
   try {
     alertAudio = createAlertAudio();
+    // En el iPhone el volumen no se puede bajar desde la página: se silencia con
+    // "muted", si no la bocina sonaba entera al abrir la app sin que hubiera viaje.
+    alertAudio.muted = true;
     alertAudio.volume = 0;
     alertAudioUnlockPromise = Promise.resolve(alertAudio.play()).then(() => {
       alertAudio.pause();
       alertAudio.currentTime = 0;
+      alertAudio.muted = false;
       alertAudio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100));
       alertAudioUnlocked = true;
       diagLog('alert_audio_unlocked');
       return true;
     }).catch(e => {
+      try { alertAudio.pause(); alertAudio.muted = false; } catch (_) {}
       diagLog('alert_audio_unlock_failed', { error: String(e?.name || e?.message || e).slice(0, 80) });
       alertAudioUnlockPromise = null;
       return false;
@@ -499,6 +504,7 @@ async function beep() {
       const unlocked = await unlockAlertAudio();
       if (!unlocked) throw Error('audio_locked');
     }
+    alertAudio.muted = false;
     alertAudio.volume = Math.max(0, Math.min(1, Number(preferences.volume) / 100));
     alertAudio.currentTime = 0;
     await alertAudio.play();
