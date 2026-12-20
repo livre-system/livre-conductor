@@ -35,3 +35,6 @@ car-horn-real, bus-horn-real, truck-horn-real (2026-12-20)
 
 car-horn-2 (2026-12-20) — reemplaza a car-horn-real (el camión sigue siendo truck-horn-real)
   - Auto: "Recent Car Horn #2" (#0258), Joseph Sardin, BigSoundBank, CC0. Recortado a dos bocinazos.
+
+car-horn-3 (2026-12-20) — reemplaza a car-horn-2
+  "car horn.wav", keweldog (freesound.org/people/keweldog/sounds/182474), CC0. Sin recortes, solo volumen.

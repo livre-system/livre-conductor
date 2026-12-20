@@ -376,7 +376,7 @@ const TONE_SOURCES = {
   // MP3 covers Safari versions without Ogg/Vorbis support. Ogg remains as
   // a fallback for browsers that prefer it or cannot decode MP3.
   livre: ['assets/audio/livre-viaje.mp3', 'assets/audio/livre-viaje.ogg'],
-  car_horn: ['assets/audio/car-horn-2.mp3', 'assets/audio/car-horn-2.ogg'],
+  car_horn: ['assets/audio/car-horn-3.mp3', 'assets/audio/car-horn-3.ogg'],
   bus_horn: ['assets/audio/bus-horn-real.mp3', 'assets/audio/bus-horn-real.ogg'],
   truck_horn: ['assets/audio/truck-horn-real.mp3', 'assets/audio/truck-horn-real.ogg'],
 };
@@ -3657,7 +3657,7 @@ function visibleCount() { return tourVisibleSteps().length; }
 /* ── Ajustes por secciones (mismo formato que "Mi cuenta" de pasajeros) ── */
 const TONE_CHOICES = [
   ['livre', 'Livre', 'Tono suave de la app (recomendado)'],
-  ['car_horn', 'Bocina de auto', 'Dos bocinazos cortos'],
+  ['car_horn', 'Bocina de auto', 'Bocina real de auto'],
   ['bus_horn', 'Bocina de colectivo', 'Bocina real de colectivo'],
   ['truck_horn', 'Bocina de camión', 'Bocina real de camión'],
 ];
