@@ -36,8 +36,15 @@
     if (volume <= 0) return true;
     load(name).then(function (buffer) {
       if (!buffer) return;
+      // Si el iPhone "durmió" el audio (cambio de pestaña o de app), se despierta antes de sonar.
+      var ready = c.state === 'running' ? Promise.resolve() : Promise.race([
+        Promise.resolve(c.resume()).catch(function () {}),
+        new Promise(function (resolve) { setTimeout(resolve, 500); })
+      ]);
+      return ready.then(function () { start(buffer); });
+    });
+    function start(buffer) {
       try {
-        if (c.state !== 'running') c.resume();
         var source = c.createBufferSource();
         var gain = c.createGain();
         source.buffer = buffer;
@@ -46,13 +53,14 @@
         gain.connect(c.destination);
         source.start(0);
       } catch (_) {}
-    });
+    }
     return true;
   }
   var unlocked = false;
   function unlock() {
     var c = context();
-    if (!c || unlocked) return;
+    if (!c) return;
+    if (unlocked && c.state === 'running') return;
     try {
       var silent = c.createBufferSource();
       silent.buffer = c.createBuffer(1, 1, 22050);
@@ -62,6 +70,14 @@
     } catch (_) {}
     Object.keys(FILES).forEach(load);
   }
+  // Al volver a la pestaña o a la app, se reactiva el audio que el iPhone suspendió.
+  function wake() {
+    if (!ctx || document.visibilityState !== 'visible') return;
+    if (ctx.state !== 'running') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); }
+  }
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('focus', wake);
   ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown', 'click'].forEach(function (type) {
     document.addEventListener(type, unlock, { capture: true, passive: true });
   });
@@ -85,6 +101,7 @@
     configure: function (next) { for (var k in next) options[k] = next[k]; },
     play: play,
     preload: function () { Object.keys(FILES).forEach(load); },
-    isReady: function () { return !!ctx && ctx.state === 'running'; }
+    isReady: function () { return !!ctx && ctx.state === 'running'; },
+    isAvailable: function () { return !!ctx; }
   };
 })();
