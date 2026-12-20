@@ -32,3 +32,7 @@ car-horn-real, bus-horn-real, truck-horn-real (2026-12-20)
   - Colectivo: "Bus horn" (#3594).
   - Camión: "Truck Horn" (#2721), de Pierre Sibanarco.
   Recortadas y niveladas para Livre.
+
+car-horn-2, truck-horn-2 (2026-12-20) — reemplazan a car-horn-real y truck-horn-real
+  - Auto: "Recent Car Horn #2" (#0258), Joseph Sardin, BigSoundBank, CC0. Recortado a dos bocinazos.
+  - Camión: "Industrial Air Horn", mcpable (freesound.org/people/mcpable/sounds/131930), CC0.
