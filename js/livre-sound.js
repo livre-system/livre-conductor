@@ -29,7 +29,13 @@
     }).catch(function () { delete buffers[url]; return null; });
     return buffers[url];
   }
-  function play(name, level) {
+  // Canales: un sonido nuevo en el mismo canal corta el anterior (ej. probar tonos).
+  var channels = {};
+  function stop(channel) {
+    var current = channels[channel];
+    if (current) { try { current.stop(0); } catch (_) {} delete channels[channel]; }
+  }
+  function play(name, level, channel) {
     var c = context();
     if (!c) return false;
     var volume = (level == null ? 1 : level) * Math.max(0, Math.min(1, Number(options.volume()) || 0));
@@ -51,6 +57,11 @@
         gain.gain.value = volume;
         source.connect(gain);
         gain.connect(c.destination);
+        if (channel) {
+          stop(channel);
+          channels[channel] = source;
+          source.onended = function () { if (channels[channel] === source) delete channels[channel]; };
+        }
         source.start(0);
       } catch (_) {}
     }
@@ -100,6 +111,7 @@
   window.LivreSound = {
     configure: function (next) { for (var k in next) options[k] = next[k]; },
     play: play,
+    stop: stop,
     preload: function () { Object.keys(FILES).forEach(load); },
     isReady: function () { return !!ctx && ctx.state === 'running'; },
     isAvailable: function () { return !!ctx; }
