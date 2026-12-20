@@ -452,7 +452,7 @@ function startTripAlert(tripId, fallback) {
     if (generation !== tripAlertGeneration || tripAlertTripId !== String(tripId)) return;
     if (document.visibilityState === 'visible') {
       if (playNativeSound('trip_' + preferences.tone)) return;
-      if (window.LivreSound?.isReady()) { window.LivreSound.play(supportedToneSource(), 1); return; }
+      if (window.LivreSound?.isAvailable()) { window.LivreSound.play(supportedToneSource(), 1); return; }
       beep().then(played => {
         if (generation === tripAlertGeneration && tripAlertTripId === String(tripId) && !played) fallback();
       });
@@ -3039,7 +3039,8 @@ function createMessageNotificationAudio() {
 // elemento HTML no puede pasar de 1). A 70% de volumen queda ~2x el nivel anterior.
 async function playMessageNotification() {
   if (playNativeSound('message')) return;
-  if (window.LivreSound?.isReady()) { window.LivreSound.play('message', 1); return; }
+  // Usa el audio ya habilitado por un toque; si el iPhone lo suspendió al cambiar de pestaña, lo despierta.
+  if (window.LivreSound?.isAvailable()) { window.LivreSound.play('message', 1); return; }
   try {
     // Sin esperar a que se "desbloquee" el audio: antes podía quedar trabado y no sonar nunca.
     const audio = createMessageNotificationAudio();
