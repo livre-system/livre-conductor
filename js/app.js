@@ -347,6 +347,10 @@ function showNotice(msg) {
   if (el.parentElement !== document.body) document.body.appendChild(el);
   el.textContent = msg;
   el.classList.remove('hidden');
+  // Se cierra con un toque y se va solo a los 7 s: antes quedaba fijo tapando la pantalla.
+  el.onclick = clearNotice;
+  clearTimeout(showNotice.timer);
+  showNotice.timer = setTimeout(() => { if (el.textContent === msg) clearNotice(); }, 7000);
 }
 function clearNotice() { $('notice')?.classList.add('hidden'); }
 
@@ -986,7 +990,7 @@ function render() {
         <div class="alert-actions">
           ${scheduledAccepted
             ? '<button class="btn-accept" disabled>Viaje aceptado</button><button class="btn-primary green" onclick="startScheduledTrip()">Salir hacia el origen</button>'
-            : '<button class="btn-accept" onclick="acceptTrip()">Aceptar viaje</button>'}
+            : (acceptInFlight ? '<button class="btn-accept" disabled>Aceptando…</button>' : '<button class="btn-accept" onclick="acceptTrip()">Aceptar viaje</button>')}
           ${st === 'assigned'
             ? '<button class="btn-reject" onclick="rejectTrip()">Rechazar</button>'
             : '<button class="btn-reject" onclick="dismissTrip()">No aceptar</button>'}
@@ -1076,6 +1080,7 @@ async function acceptTrip() {
   stopTripAlert();
   const tripId = String(selected.id);
   acceptInFlight = true;
+  render();
   try {
     const scheduled = selected.status === 'scheduled';
     const changed = await changeStatus('assigned', tripId);
@@ -1172,10 +1177,11 @@ async function nextStatus() {
   const next = { assigned: 'arriving', arriving: 'in_progress', in_progress: 'completed' }[selected.status];
   if (!next) return;
   const tripId = String(selected.id);
+  let changed = false;
   statusChangeInFlight = true;
   render();
   try {
-    const changed = await changeStatus(next, tripId);
+    changed = await changeStatus(next, tripId);
   } finally {
     statusChangeInFlight = false;
   }
@@ -1438,6 +1444,12 @@ async function changeStatus(status, tripId = selected?.id) {
       const errorBody = await r.json().catch(() => null);
       const detail = typeof errorBody?.detail === 'string' ? errorBody.detail : `HTTP ${statusCode}`;
       // 409 "ya está marcado como llegando": el estado ya quedó aplicado (doble toque), no es un error.
+      // 409 al aceptar dos veces el mismo viaje: ya quedó aceptado, se recarga sin mostrar error.
+      if (statusCode === 409 && status === 'assigned' && selected && String(selected.id) === normalizedTripId
+          && /no permite esa transición/i.test(detail)) {
+        await loadTrips();
+        return true;
+      }
       if (statusCode === 409 && status === 'arriving' && /ya está marcado como llegando/i.test(detail)) {
         if (selected && String(selected.id) === normalizedTripId) selected = { ...selected, status: 'arriving' };
         await loadTrips();
