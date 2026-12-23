@@ -3197,7 +3197,9 @@ async function loadPassengerMessages() {
     // Es un aviso breve: se oculta solo y no queda tapando los botones del viaje.
     const passengerNoticeText = $('notice')?.textContent || '';
     setTimeout(() => { if (($('notice')?.textContent || '') === passengerNoticeText) clearNotice(); }, 4000);
-    speakPassengerMessages(newPassengerItems);
+    if (handieConversation) {
+      try { handieConversation.sendContextualUpdate(`Mensaje nuevo del pasajero: ${newPassengerItems.map(item => item.body).join(' / ')}. Leéselo al conductor.`); } catch (_) {}
+    } else speakPassengerMessages(newPassengerItems);
     addDriverNotification('Nuevo mensaje del pasajero', newPassengerItems.length === 1 ? 'Recibiste un mensaje nuevo.' : `Recibiste ${newPassengerItems.length} mensajes nuevos.`);
     void playMessageNotification();
     if (document.visibilityState === 'visible' && navigator.vibrate) navigator.vibrate([120, 80, 120]);
@@ -3297,13 +3299,42 @@ function handieOpenTrip() {
   return open(selected) ? selected : (trips || []).find(open) || null;
 }
 
+function handieTripInfo(trip) {
+  if (!trip) return null;
+  const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
+  const stops = (tripStopsCache[trip.id] || []).map(st => st.address).filter(Boolean);
+  return {
+    has_trip: true, trip_id: trip.id, status: trip.status, status_text: statusText,
+    passenger_first_name: String(trip.passenger_name || '').trim().split(/\s+/)[0] || null,
+    passenger_phone: trip.passenger_phone || trip.whatsapp_phone || null,
+    origin: trip.origin, destination: trip.destination, stops,
+    service: trip.service_type_name || (Number(trip.service_type_id) === 2 ? 'Livre Ahorro' : 'Livre Express'),
+    payment: Number(trip.service_type_id) === 2 ? 'Mercado Pago (lo paga por la app)' : 'efectivo al conductor',
+    fare: trip.driver_fare ?? trip.final_fare ?? trip.fare ?? null,
+    distance_km: trip.distance_km ?? null,
+    scheduled_at: trip.scheduled_at || null,
+    notes: trip.notes || trip.observations || trip.comment || null,
+    can_message_passenger: true,
+  };
+}
+
 function handieTripContext() {
-  const trip = handieOpenTrip();
-  if (!trip) return 'El conductor no tiene ningún viaje abierto ahora.';
-  const name = String(trip.passenger_name || '').trim().split(/\s+/)[0] || 'sin nombre cargado';
-  const phone = trip.passenger_phone || trip.whatsapp_phone || 'sin teléfono cargado';
-  const pay = Number(trip.service_type_id) === 2 ? 'Mercado Pago' : 'efectivo al conductor';
-  return `Datos del viaje actual del conductor (usalos si te pregunta; no los leas de entrada): pasajero ${name}, teléfono ${phone}, origen ${trip.origin || '-'}, destino ${trip.destination || '-'}, pago ${pay}. Si pregunta por el pasajero, dale estos datos; nunca digas que no tenés información del pasajero.`;
+  const info = handieTripInfo(handieOpenTrip());
+  if (!info) return 'El conductor no tiene ningún viaje abierto ahora.';
+  const parts = [
+    `pasajero ${info.passenger_first_name || 'sin nombre cargado'}`,
+    `teléfono ${info.passenger_phone || 'sin teléfono cargado'}`,
+    `estado: ${info.status_text}`,
+    `origen ${info.origin || '-'}`,
+    info.stops.length ? `paradas ${info.stops.join('; ')}` : '',
+    `destino ${info.destination || '-'}`,
+    `servicio ${info.service}`,
+    `pago ${info.payment}`,
+    info.fare != null ? `tarifa $${info.fare}` : '',
+    info.scheduled_at ? `programado para ${info.scheduled_at}` : '',
+    info.notes ? `notas: ${info.notes}` : '',
+  ].filter(Boolean).join(', ');
+  return `Datos del viaje actual del conductor: ${parts}. Si pregunta por el pasajero o el viaje, dale todos estos datos; nunca digas que no tenés información. Podés mandarle mensajes al pasajero con la herramienta send_passenger_message: si el conductor te pide avisarle o decirle algo al pasajero, mandalo y confirmale que se envió. Funcionás como manos libres: seguí escuchando, no cortes la conversación.`;
 }
 
 function setHandieState(active, text) {
@@ -3407,21 +3438,21 @@ async function startHandieConversation() {
       clientTools: {
         get_current_trip: async () => {
           const trip = handieOpenTrip();
-          if (trip) {
-            const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
-            return {
-              has_trip: true, trip_id: trip.id, status: trip.status, status_text: statusText,
-              passenger_first_name: String(trip.passenger_name || '').trim().split(/\s+/)[0] || null,
-              passenger_phone: trip.passenger_phone || null,
-              origin: trip.origin, destination: trip.destination,
-              service: trip.service_type_name || null,
-              payment: Number(trip.service_type_id) === 2 ? 'Mercado Pago (ya pago o a pagar por la app)' : 'efectivo al conductor',
-              fare: trip.driver_fare ?? trip.final_fare ?? trip.fare ?? null,
-              scheduled_at: trip.scheduled_at || null,
-            };
-          }
+          if (trip) return handieTripInfo(trip);
           const notifications = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/notifications`, { headers: h() }).then(r => r.ok ? r.json() : ({ notifications: [] }));
           return { has_trip: false, last_trip_status: lastCancelledTrip ? 'cancelled' : null, last_cancelled_trip: lastCancelledTrip, notifications: notifications.notifications || [], message: 'Consultá las notificaciones para informar el historial reciente.' };
+        },
+        send_passenger_message: async ({ message }) => {
+          const body = String(message || '').trim();
+          const trip = handieOpenTrip();
+          if (!trip) return { success: false, message: 'No hay un viaje abierto para mandar el mensaje.' };
+          if (!body) return { success: false, message: 'Falta el texto del mensaje.' };
+          try {
+            const response = await requestMessageWithRetry(`${API}/mobility/driver/trips/${encodeURIComponent(trip.id)}/messages`, { method: 'POST', headers: h(), body: JSON.stringify({ body, client_message_id: newClientMessageId() }) });
+            if (!response.ok) return { success: false, message: 'No se pudo enviar el mensaje.' };
+            void loadPassengerMessages();
+            return { success: true, message: `Mensaje enviado al pasajero: "${body}"` };
+          } catch (_) { return { success: false, message: 'No se pudo enviar el mensaje.' }; }
         },
         reassign_trip: async ({ reason, confirmed }) => {
           const response = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/reassign`, {
@@ -3473,7 +3504,7 @@ async function startHandieConversation() {
         if (handieSessionId !== sessionId || handieUserClosing) return;
         diagLog('handie_voice_disconnected', { reconnecting: true, reason: String(details?.reason || details?.message || '').slice(0, 160) });
         handieReconnectAttempts += 1;
-        if (handieReconnectAttempts > 2) {
+        if (handieReconnectAttempts > 5) {
           handieConversation = null;
           try { window.AndroidGps?.setVoiceActive?.(false); } catch (_) {}
           setHandieState(false, 'Livi no pudo conectarse. Tocá el botón para reintentar.');
