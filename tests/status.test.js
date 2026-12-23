@@ -83,8 +83,8 @@ describe('driver operational status synchronization', () => {
     require('vm').runInNewContext(`${fareSource}; this.driverFareHtml = driverFareHtml; this.finalFareHtml = finalFareHtml;`, context);
     assert.match(context.driverFareHtml({ fare: 4800 }), /Valor/);
     assert.doesNotMatch(context.driverFareHtml({ fare: 4800 }), /Tarifa conductor/);
-    assert.match(context.driverFareHtml({ fare: 4800 }), /4\.080/);
-    assert.match(context.driverFareHtml({ fare: 4800, final_fare: 4000 }), /4\.080/);
+    assert.match(context.driverFareHtml({ fare: 4800 }), /4\.800/);
+    assert.match(context.driverFareHtml({ fare: 4800, final_fare: 4000 }), /4\.800/);
     assert.match(context.driverFareHtml({ fare: 4800, service_type_id: '2' }), /4\.800/);
     assert.doesNotMatch(context.driverFareHtml({ fare: 4800, service_type_id: '2' }), /comisión/);
     assert.match(context.driverFareHtml({ fare: 5054, original_fare: 5054, service_type_id: '2', driver_fare: 4295.9, discount_percentage: 15, final_fare: 4295.9 }), /5\.054/);

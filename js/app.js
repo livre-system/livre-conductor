@@ -645,22 +645,11 @@ function formatFare(t) {
 }
 
 function commercialFareValues(t) {
-  const customerFare = t?.original_fare ?? t?.fare;
+  const customerFare = t?.original_fare ?? t?.fare ?? t?.final_fare;
   if (customerFare == null || customerFare === '' || !Number.isFinite(Number(customerFare))) return null;
   const customer = Number(customerFare);
-  let driver;
-  // service_type_id is the commercial contract. Do not let a stale snapshot
-  // combine a 15% label/amount with an Ahorro trip.
-  if (String(t?.service_type_id) === '2') {
-    driver = customer;
-  } else if (t?.driver_fare != null) {
-    driver = Number(t.driver_fare);
-  } else if (t?.status === 'completed') {
-    // Legacy completed trips must display their persisted historical amount.
-    driver = Number(t?.fare ?? t?.original_fare);
-  } else {
-    driver = customer * 0.85;
-  }
+  // El chofer ve el mismo precio que el pasajero, sin descuentos.
+  const driver = customer;
   if (!Number.isFinite(driver)) return null;
   return { customer, commission: customer - driver, driver };
 }
@@ -3310,7 +3299,7 @@ function handieTripInfo(trip) {
     origin: trip.origin, destination: trip.destination, stops,
     service: trip.service_type_name || (Number(trip.service_type_id) === 2 ? 'Livre Ahorro' : 'Livre Express'),
     payment: Number(trip.service_type_id) === 2 ? 'Mercado Pago (lo paga por la app)' : 'efectivo al conductor',
-    fare: trip.driver_fare ?? trip.final_fare ?? trip.fare ?? null,
+    fare: trip.driver_fare ?? trip.original_fare ?? trip.fare ?? null,
     distance_km: trip.distance_km ?? null,
     scheduled_at: trip.scheduled_at || null,
     notes: trip.notes || trip.observations || trip.comment || null,
