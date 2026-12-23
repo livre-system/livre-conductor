@@ -3292,6 +3292,20 @@ let handieClosingPromise = null;
 let handiePermissionStream = null;
 let handieUserClosing = false;
 let handieReconnectTimer = null;
+function handieOpenTrip() {
+  const open = t => t && ['assigned', 'arriving', 'waiting', 'in_progress'].includes(String(t.status));
+  return open(selected) ? selected : (trips || []).find(open) || null;
+}
+
+function handieTripContext() {
+  const trip = handieOpenTrip();
+  if (!trip) return 'El conductor no tiene ningún viaje abierto ahora.';
+  const name = String(trip.passenger_name || '').trim().split(/\s+/)[0] || 'sin nombre cargado';
+  const phone = trip.passenger_phone || trip.whatsapp_phone || 'sin teléfono cargado';
+  const pay = Number(trip.service_type_id) === 2 ? 'Mercado Pago' : 'efectivo al conductor';
+  return `Datos del viaje actual del conductor (usalos si te pregunta; no los leas de entrada): pasajero ${name}, teléfono ${phone}, origen ${trip.origin || '-'}, destino ${trip.destination || '-'}, pago ${pay}. Si pregunta por el pasajero, dale estos datos; nunca digas que no tenés información del pasajero.`;
+}
+
 function setHandieState(active, text) {
   const button = $('handieButton');
   const state = $('handieState');
@@ -3380,13 +3394,19 @@ async function startHandieConversation() {
           // El SDK puede resolver la conexión antes de emitir audio; enviar
           // una señal de inicio evita que el agente quede esperando silencio.
           void saveHandieVoiceEvent('driver', 'Inicio de conversación de Livi', null);
+          // Livi recibe los datos del viaje sin depender de que llame a la herramienta.
+          setTimeout(() => {
+            try {
+              const info = handieTripContext();
+              if (info && handieConversation && handieSessionId === sessionId) handieConversation.sendContextualUpdate(info);
+            } catch (_) { /* sin datos extra */ }
+          }, 800);
         }
       },
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
-          const open = t => t && ['assigned', 'arriving', 'waiting', 'in_progress'].includes(String(t.status));
-          const trip = open(selected) ? selected : (trips || []).find(open) || null;
+          const trip = handieOpenTrip();
           if (trip) {
             const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
             return {
