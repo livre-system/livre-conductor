@@ -3385,8 +3385,21 @@ async function startHandieConversation() {
       dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
-          const trip = selected && ['assigned', 'arriving', 'in_progress'].includes(String(selected.status)) ? selected : null;
-          if (trip) return { has_trip: true, trip_id: trip.id, status: trip.status, origin: trip.origin, destination: trip.destination, fare: trip.driver_fare ?? trip.final_fare ?? trip.fare ?? null };
+          const open = t => t && ['assigned', 'arriving', 'waiting', 'in_progress'].includes(String(t.status));
+          const trip = open(selected) ? selected : (trips || []).find(open) || null;
+          if (trip) {
+            const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
+            return {
+              has_trip: true, trip_id: trip.id, status: trip.status, status_text: statusText,
+              passenger_first_name: String(trip.passenger_name || '').trim().split(/\s+/)[0] || null,
+              passenger_phone: trip.passenger_phone || null,
+              origin: trip.origin, destination: trip.destination,
+              service: trip.service_type_name || null,
+              payment: Number(trip.service_type_id) === 2 ? 'Mercado Pago (ya pago o a pagar por la app)' : 'efectivo al conductor',
+              fare: trip.driver_fare ?? trip.final_fare ?? trip.fare ?? null,
+              scheduled_at: trip.scheduled_at || null,
+            };
+          }
           const notifications = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/notifications`, { headers: h() }).then(r => r.ok ? r.json() : ({ notifications: [] }));
           return { has_trip: false, last_trip_status: lastCancelledTrip ? 'cancelled' : null, last_cancelled_trip: lastCancelledTrip, notifications: notifications.notifications || [], message: 'Consultá las notificaciones para informar el historial reciente.' };
         },
