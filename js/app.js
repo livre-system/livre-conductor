@@ -736,7 +736,7 @@ function selectNextPendingTrip() {
 
 function serviceTypeLabel(t) {
   if (t?.service_type_name) return t.service_type_name;
-  return String(t?.service_type_id) === '1' ? 'Premium' : String(t?.service_type_id) === '2' ? 'Ahorro' : null;
+  return String(t?.service_type_id) === '1' ? 'Express' : String(t?.service_type_id) === '2' ? 'Ahorro' : null;
 }
 
 function scheduledTripLabel(value) {
