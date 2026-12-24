@@ -3404,9 +3404,8 @@ async function startHandieConversation() {
     const token = await tokenResponse.json();
     if (!tokenResponse.ok || !token.signed_url) throw Error(token.detail || 'No se pudo iniciar la voz');
     const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.33.0/+esm');
-    handieConversation = await Conversation.startSession({
-      signedUrl: token.signed_url,
-      connectionType: 'websocket',
+    // WebRTC: audio de llamada real (en Android el websocket se escuchaba desafinado al arrancar).
+    const handieOptions = {
       onConnect: () => {
         if (handieSessionId === sessionId) {
           handieReconnectAttempts = 0;
@@ -3510,7 +3509,15 @@ async function startHandieConversation() {
           void startHandieConversation();
         }, 1200);
       },
-    });
+    };
+    try {
+      handieConversation = await Conversation.startSession(token.conversation_token
+        ? { conversationToken: token.conversation_token, connectionType: 'webrtc', ...handieOptions }
+        : { signedUrl: token.signed_url, connectionType: 'websocket', ...handieOptions });
+    } catch (error) {
+      if (!token.conversation_token) throw error;
+      handieConversation = await Conversation.startSession({ signedUrl: token.signed_url, connectionType: 'websocket', ...handieOptions });
+    }
     setHandieState(true, 'Livi activa');
   } catch (error) {
     handieConversation = null;
