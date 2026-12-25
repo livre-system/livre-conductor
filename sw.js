@@ -1,7 +1,8 @@
 // La APK usa este frontend remoto. Network-first permite publicar cambios
 // sin reinstalar la APK; el cache queda sólo como fallback sin conexión.
-const CACHE_NAME = 'livre-conductor-shell-v104';
-const SHELL = ['/', '/index.html', '/css/styles.css', '/css/ui-refresh.css', '/js/app.js', '/assets/logo_livre.png'];
+const CACHE_NAME = 'livre-conductor-shell-v105';
+const LOGO = '/assets/logo_livre_480.png';
+const SHELL = ['/', '/index.html', '/css/styles.css', '/css/ui-refresh.css', '/js/app.js', LOGO];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,6 +15,11 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  // El logo sale primero del teléfono: no depende de la señal.
+  if (new URL(request.url).pathname === LOGO) {
+    event.respondWith(caches.match(LOGO).then(hit => hit || fetch(request)));
+    return;
+  }
   event.respondWith(fetch(request, { cache: 'no-store' }).then(response => {
     const copy = response.clone();
     caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
