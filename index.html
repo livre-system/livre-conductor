@@ -7,7 +7,7 @@
   <script>/* Pantalla fija: sin zoom por pellizco ni doble toque (los mapas conservan su propio zoom). */(function(){var stop=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,stop,{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('.leaflet-container')))e.preventDefault()},{passive:false});})();</script>
   <meta name="theme-color" content="#07080a">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/logo_livre.png">
+  <link rel="icon" href="assets/logo_livre_480.png">
   <title>Livre · Conductor</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +17,15 @@
   <link rel="stylesheet" href="css/styles.css?v=conductor-20261214-status1">
   <link rel="stylesheet" href="css/ui-refresh.css?v=chat3">
   <link rel="stylesheet" href="css/lv-settings.css?v=1">
+  <script>
+    // Con mala señal la imagen puede cortarse: se reintenta sola en vez de quedar rota.
+    function retryLogo(img) {
+      const n = Number(img.dataset.retry || 0);
+      if (n >= 6) return;
+      img.dataset.retry = n + 1;
+      setTimeout(() => { img.src = 'assets/logo_livre_480.png?r=' + (n + 1); }, 1500 * (n + 1));
+    }
+  </script>
 </head>
 <body>
 
@@ -25,7 +34,7 @@
   <div class="login-wrap">
 
     <div class="login-logo">
-    <img src="assets/logo_livre.png" alt="Livre" class="login-logo-image">
+    <img src="assets/logo_livre_480.png" alt="Livre" class="login-logo-image" onerror="retryLogo(this)">
     <span class="login-brand">Conductor</span>
   </div>
 
@@ -60,7 +69,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <div class="topbar-logo">
-        <img src="assets/logo_livre.png" alt="Livre" class="topbar-logo-image">
+        <img src="assets/logo_livre_480.png" alt="Livre" class="topbar-logo-image" onerror="retryLogo(this)">
       </div>
     </div>
     <div class="topbar-right">
@@ -212,6 +221,6 @@
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/livre-sound.js?v=2" data-base="assets/audio/"></script>
-  <script src="js/app.js?v=conductor-20261225-v38"></script>
+  <script src="js/app.js?v=conductor-20261225-v39"></script>
 </body>
 </html>
