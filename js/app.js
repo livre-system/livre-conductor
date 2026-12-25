@@ -1368,6 +1368,7 @@ async function loadTrips() {
     if (!selected || selected.status === 'completed' || selected.status === 'cancelled')
       selected = trips.find(t => DRIVER_CARD_STATUSES.includes(t.status)) || null;
     render();
+    syncHandieTripContext();
     applyCloudTripLocation(selected);
     if (selected && isActiveTrip(selected)) clearOtherDrivers();
     else void loadOtherDrivers();
@@ -3288,13 +3289,19 @@ function handieOpenTrip() {
   return open(selected) ? selected : (trips || []).find(open) || null;
 }
 
+function handiePassengerName(trip) {
+  const name = String(trip.passenger_name || '').trim();
+  return name && !/^pasajero( web| de prueba)?$/i.test(name) && !/^[+\d\s-]+$/.test(name) ? firstNameOf(name) : null;
+}
+
 function handieTripInfo(trip) {
   if (!trip) return null;
   const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
   const stops = (tripStopsCache[trip.id] || []).map(st => st.address).filter(Boolean);
   return {
     has_trip: true, trip_id: trip.id, status: trip.status, status_text: statusText,
-    passenger_first_name: String(trip.passenger_name || '').trim().split(/\s+/)[0] || null,
+    passenger_first_name: handiePassengerName(trip),
+    requested_by_first_name: trip.requested_by_name || null,
     passenger_phone: trip.passenger_phone || trip.whatsapp_phone || null,
     origin: trip.origin, destination: trip.destination, stops,
     service: trip.service_type_name || (Number(trip.service_type_id) === 2 ? 'Livre Ahorro' : 'Livre Express'),
@@ -3311,7 +3318,8 @@ function handieTripContext() {
   const info = handieTripInfo(handieOpenTrip());
   if (!info) return 'El conductor no tiene ningún viaje abierto ahora.';
   const parts = [
-    `pasajero ${info.passenger_first_name || 'sin nombre cargado'}`,
+    `pasajero que espera el auto: ${info.passenger_first_name || 'sin nombre cargado'}`,
+    info.requested_by_first_name ? `el viaje lo pidió ${info.requested_by_first_name}, dueño del teléfono, para ${info.passenger_first_name}` : '',
     `teléfono ${info.passenger_phone || 'sin teléfono cargado'}`,
     `estado: ${info.status_text}`,
     `origen ${info.origin || '-'}`,
@@ -3324,6 +3332,15 @@ function handieTripContext() {
     info.notes ? `notas: ${info.notes}` : '',
   ].filter(Boolean).join(', ');
   return `Datos del viaje actual del conductor: ${parts}. Si pregunta por el pasajero o el viaje, dale todos estos datos; nunca digas que no tenés información. Podés mandarle mensajes al pasajero con la herramienta send_passenger_message: si el conductor te pide avisarle o decirle algo al pasajero, mandalo y confirmale que se envió. Funcionás como manos libres: seguí escuchando, no cortes la conversación.`;
+}
+
+// Si el viaje cambia con Livi abierta (otro viaje, estado, pasajero), se lo avisa.
+let handieLastContext = '';
+function syncHandieTripContext(force = false) {
+  if (!handieConversation) { handieLastContext = ''; return; }
+  const info = handieTripContext();
+  if (!force && info === handieLastContext) return;
+  try { handieConversation.sendContextualUpdate(info); handieLastContext = info; } catch (_) { /* se reintenta en la próxima consulta */ }
 }
 
 function setHandieState(active, text) {
@@ -3416,8 +3433,7 @@ async function startHandieConversation() {
           // Livi recibe los datos del viaje sin depender de que llame a la herramienta.
           setTimeout(() => {
             try {
-              const info = handieTripContext();
-              if (info && handieConversation && handieSessionId === sessionId) handieConversation.sendContextualUpdate(info);
+              if (handieSessionId === sessionId) syncHandieTripContext(true);
             } catch (_) { /* sin datos extra */ }
           }, 800);
         }
