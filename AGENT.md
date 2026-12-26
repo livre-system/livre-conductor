@@ -248,3 +248,8 @@ Railway es la única plataforma de despliegue activa para todos los servicios y 
 - Las transcripciones del conductor y de Livi se guardan en Cloud para el CRM; no se habilitan emergencias ni conversaciones generales.
 - La acción disponible es `reassign_trip(reason, confirmed)` y sólo se ejecuta después de confirmación explícita del conductor.
 - La sesión requiere micrófono HTTPS y permisos de audio del navegador/WebView; la configuración del client tool y del prompt restringido se completa en el agente ElevenLabs.
+
+## Recorrido sin internet
+
+- `js/trace-queue.js` guarda en el teléfono cada punto GPS del viaje antes de mandarlo y lo borra cuando el servidor lo confirma. Al volver internet se mandan en lotes a `POST /mobility/driver/trips/{id}/trace`. Sobrevive a cerrar y reabrir la app.
+- Pendiente para la próxima APK: hacer lo mismo en `LocationService.java`. Con la app en segundo plano y sin internet, esos puntos todavía se pierden.

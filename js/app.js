@@ -106,6 +106,9 @@ let lastAcceptedGpsPosition = null;
 let lastNativeLocationAt = 0;
 let gpsSendControllers = new Set();
 let gpsPendingFlushInFlight = false;
+const GPS_SEND_TIMEOUT_MS = 20000;
+const traceQueue = createTraceQueue(localStorage);
+let traceFlushInFlight = false;
 const gpsState = { provider: 'STOPPED', backend: 'UNKNOWN' };
 let marker      = null;
 let directionMarker = null;
@@ -1236,6 +1239,7 @@ function handleNetworkOnline() {
   restartGpsAfterBackground();
   startTripsPolling();
   flushPendingGpsLocation();
+  void flushTraceQueue();
 }
 
 function handleNetworkOffline() {
@@ -1542,6 +1546,50 @@ function flushPendingGpsLocation() {
     .finally(() => { gpsPendingFlushInFlight = false; });
 }
 
+/** Viaje al que pertenece el punto GPS actual. */
+function currentTraceTripId() {
+  if (!initialTripsLoaded) return traceQueue.rememberedTrip(currentDriverUserId);
+  const trip = activeTripId
+    ? trips.find(t => String(t.id) === activeTripId) || (selected && String(selected.id) === activeTripId ? selected : null)
+    : selected;
+  const tripId = trip && tripUsesMapRoute(trip.status) ? String(trip.id) : null;
+  traceQueue.rememberTrip(currentDriverUserId, tripId);
+  return tripId;
+}
+
+/** Manda al servidor los puntos guardados mientras no había internet. */
+async function flushTraceQueue() {
+  if (traceFlushInFlight || DEMO || !token || !currentDriverUserId || navigator.onLine === false) return;
+  traceFlushInFlight = true;
+  const sessionEpoch = authEpoch;
+  let sent = false;
+  try {
+    for (let batch = traceQueue.next(currentDriverUserId); batch; batch = traceQueue.next(currentDriverUserId)) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), GPS_SEND_TIMEOUT_MS);
+      let status;
+      try {
+        const response = await fetch(`${API}/mobility/driver/trips/${batch.trip}/trace`, {
+          method: 'POST', headers: h(), signal: controller.signal,
+          body: JSON.stringify({ device_id: deviceId, points: batch.points }),
+        });
+        status = response.status;
+      } finally { clearTimeout(timer); }
+      if (sessionEpoch !== authEpoch) return;
+      diagLog('gps_trace_flush', { httpStatus: status, points: batch.ids.length });
+      // 404/422: el viaje ya no es de este conductor o el lote no sirve; reintentar no cambia nada.
+      if ((status >= 200 && status < 300) || status === 404 || status === 422) traceQueue.remove(batch.ids);
+      else return;
+      sent = true;
+    }
+  } catch (_) {
+    // Sigue sin conexión: los puntos quedan en el teléfono.
+  } finally {
+    traceFlushInFlight = false;
+    if (sent && sessionEpoch === authEpoch) void loadTripTrace();
+  }
+}
+
 async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch) {
   if (sessionEpoch !== authEpoch || !token) return;
   const startedAt = performance.now();
@@ -1562,6 +1610,10 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
   // ── REAL ────────────────────────────────────────────────────
   const controller = new AbortController();
   gpsSendControllers.add(controller);
+  let timedOut = false;
+  const sendTimer = setTimeout(() => { timedOut = true; controller.abort(); }, GPS_SEND_TIMEOUT_MS);
+  const traceTripId = currentTraceTripId();
+  const traceId = traceTripId ? traceQueue.add(currentDriverUserId, traceTripId, Number(lat), Number(lng)) : null;
   const body = JSON.stringify({ latitude: lat, longitude: lng, device_id: deviceId });
   try {
     const liveResponse = await fetch(`${API}/mobility/driver/location`, {
@@ -1571,6 +1623,8 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
     diagLog('gps_send_response', { endpoint: 'driver', httpStatus: liveResponse.status });
     if (!liveResponse.ok) throw Error(`driver-location:${liveResponse.status}`);
     diagLog('gps_driver_location_confirmed');
+    traceQueue.confirm(traceId); // el servidor ya lo sumó al recorrido
+    void flushTraceQueue();
 
     const gpsTrip = activeTripId
       ? trips.find(t => String(t.id) === activeTripId) || (selected && String(selected.id) === activeTripId ? selected : null)
@@ -1590,8 +1644,8 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
     clearPendingGpsLocation(lat, lng);
     diagLog('gps_send_end', { durationMs: Math.round(performance.now() - startedAt), result: 'ok' });
   } catch(e) {
-    if (e?.name === 'AbortError' || sessionEpoch !== authEpoch || !token) return;
-    if (navigator.onLine === false || e?.name === 'TypeError') queuePendingGpsLocation(lat, lng, accuracy, sessionEpoch);
+    if ((e?.name === 'AbortError' && !timedOut) || sessionEpoch !== authEpoch || !token) return;
+    if (!traceId && (navigator.onLine === false || timedOut || e?.name === 'TypeError')) queuePendingGpsLocation(lat, lng, accuracy, sessionEpoch);
     diagLog('gps_send_end', { durationMs: Math.round(performance.now() - startedAt), result: 'error', error: String(e?.message || e).slice(0, 80) });
     if (String(e?.message || '').includes('driver-location:401')) {
       if (await refreshDriverToken(true)) return;
@@ -1607,6 +1661,8 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
     updateGpsPill();
     showNotice('No se pudo enviar la ubicación GPS al backend.');
   } finally {
+    clearTimeout(sendTimer);
+    traceQueue.release(traceId);
     gpsSendControllers.delete(controller);
   }
 }
@@ -1696,6 +1752,7 @@ function startGps() {
   }
   requestGpsWakeLock();
   flushPendingGpsLocation();
+  void flushTraceQueue();
   const gpsEpoch = authEpoch;
   const opts = { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 };
   const onPos = p => {
@@ -1809,6 +1866,7 @@ async function loadTripTrace() {
     const data = await response.json();
     const points = (data.points || [])
       .map(point => [Number(point.latitude), Number(point.longitude)])
+      .concat(traceQueue.pending(currentDriverUserId, tripId))
       .filter(([lat, lng]) => pointIsInBahiaBlanca(lat, lng));
     if (requestSequence !== traceRequestSequence || !selected || String(selected.id) !== tripId) return false;
     if (points.length < 2) return false;
