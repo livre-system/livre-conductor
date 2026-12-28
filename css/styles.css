@@ -2359,7 +2359,9 @@ body.trip-active .sheet.active-mode .primary-actions > button { height: 48px !im
 .street-start small { font-size: 12px; opacity: .9; }
 .street-start.armed { background: #c97a08; }
 .street-start:disabled { opacity: .6; }
-.sheet.empty-state .street-start { position: fixed; z-index: 35; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px); left: 12px; width: auto; margin: 0; }
+/* Apilado sobre la barra de estados: mismo ancho, mismo centro y siempre 10 px de separación, en cualquier pantalla. */
+#sheet.empty-state .street-start { position: fixed; z-index: 35; right: 0; bottom: var(--street-start-bottom, 90px); left: 0; width: min(460px, calc(100vw - 24px)); max-width: none; margin: 0 auto; }
+@media (min-width: 760px) { html body #sheet.empty-state .operational-panel { right: 0 !important; left: 0 !important; width: min(460px, calc(100vw - 24px)) !important; margin-right: auto; margin-left: auto; } }
 .street-meter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
 .street-meter span { padding: 12px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: center; }
 .street-meter small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
@@ -2377,4 +2379,5 @@ body.trip-active .sheet.active-mode .primary-actions > button { height: 48px !im
 .street-status i { width: 10px; height: 10px; border-radius: 50%; background: #2de08b; }
 .street-trip .street-meter { margin: 0; }
 .street-trip .street-cancel { margin: 0; }
-body:has(.sheet.empty-state .street-start) .last-trip-strip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 146px); }
+body:has(.sheet.empty-state .street-start) .last-trip-strip { right: 0; bottom: var(--last-trip-bottom, 160px); left: 0; width: min(460px, calc(100vw - 24px)); margin: 0 auto; }
+.street-tag { display: block; width: max-content; margin: 0 0 4px; padding: 2px 8px; border-radius: 999px; background: #1f9d63; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; justify-self: start; }
