@@ -49,6 +49,10 @@ function createTraceQueue(storage, now = () => Date.now()) {
     pending(user, trip) {
       return points.filter(p => p.user === String(user) && p.trip === String(trip)).map(p => [p.lat, p.lng]);
     },
+    /** Igual que pending, con la hora de cada punto. */
+    pendingPoints(user, trip) {
+      return points.filter(p => p.user === String(user) && p.trip === String(trip)).map(p => ({ lat: p.lat, lng: p.lng, at: p.at }));
+    },
     /** Viaje en curso, para seguir anotando si la app se reabre sin internet. */
     rememberTrip(user, trip) {
       try {

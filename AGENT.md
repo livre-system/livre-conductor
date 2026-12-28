@@ -253,3 +253,8 @@ Railway es la única plataforma de despliegue activa para todos los servicios y 
 
 - `js/trace-queue.js` guarda en el teléfono cada punto GPS del viaje antes de mandarlo y lo borra cuando el servidor lo confirma. Al volver internet se mandan en lotes a `POST /mobility/driver/trips/{id}/trace`. Sobrevive a cerrar y reabrir la app.
 - Pendiente para la próxima APK: hacer lo mismo en `LocationService.java`. Con la app en segundo plano y sin internet, esos puntos todavía se pierden.
+
+## Viaje de la calle
+
+- Botón "Iniciar viaje" en la pantalla sin viaje (dos toques). Cuenta km y precio, y al finalizar muestra cuánto cobrar. La lógica está en `js/app.js` (sección VIAJE DE LA CALLE) y el cálculo de lo pendiente en `js/street-trip.js`; las reglas, en AGENT.md de livre-cloud.
+- Estos viajes (`is_street`) no tienen destino, ruta, paradas, teléfono ni chat.
