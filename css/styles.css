@@ -2352,3 +2352,29 @@ body.trip-active .sheet.active-mode .passenger-card.open small { display: block;
 
 /* Viaje activo: botones de acción más chicos para que entren mejor en el celular */
 body.trip-active .sheet.active-mode .primary-actions > button { height: 48px !important; min-height: 48px !important; font-size: 15px !important; padding: 0 12px !important; }
+
+/* Viaje de la calle */
+.street-start { display: grid; gap: 2px; width: 100%; min-height: 60px; margin: 0 0 10px; padding: 10px; border: 0; border-radius: 16px; background: #1f9d63; color: #fff; text-align: center; box-shadow: 0 6px 18px #0008; pointer-events: auto; }
+.street-start strong { font-size: 18px; }
+.street-start small { font-size: 12px; opacity: .9; }
+.street-start.armed { background: #c97a08; }
+.street-start:disabled { opacity: .6; }
+.sheet.empty-state .street-start { position: fixed; z-index: 35; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px); left: 12px; width: auto; margin: 0; }
+.street-meter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.street-meter span { padding: 12px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: center; }
+.street-meter small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.street-meter strong { color: var(--white); font-size: 26px; font-variant-numeric: tabular-nums; }
+.street-cancel { display: block; width: 100%; min-height: 44px; margin-top: 6px; border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; }
+.street-cancel.armed { color: #ff718c; font-weight: 700; }
+.street-total { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; padding: 20px; background: #000b; }
+.street-total-card { display: grid; gap: 10px; width: min(100%, 380px); padding: 26px 20px 20px; border-radius: 22px; background: #14171f; color: #fff; text-align: center; }
+.street-total-card small { color: #c3c8d2; font-size: 15px; }
+.street-total-card strong { font-size: 46px; line-height: 1.1; }
+.street-total-card span { font-size: 17px; }
+.street-total-card em { color: #ffd08a; font-size: 14px; font-style: normal; }
+.street-total-card .btn-primary { margin-top: 8px; }
+.street-status { display: flex; align-items: center; gap: 8px; padding: 2px 4px; color: var(--white); font-size: 15px; font-weight: 700; }
+.street-status i { width: 10px; height: 10px; border-radius: 50%; background: #2de08b; }
+.street-trip .street-meter { margin: 0; }
+.street-trip .street-cancel { margin: 0; }
+body:has(.sheet.empty-state .street-start) .last-trip-strip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 146px); }

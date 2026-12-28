@@ -932,6 +932,7 @@ function render() {
   if (!t) {
     sheet.className = 'sheet empty-state';
     inner.innerHTML = `
+      ${streetStartHtml()}
       ${operationalControlsHtml()}
       <div id="notice" class="notice hidden"></div>`;
     renderOperationalStatus();
@@ -993,6 +994,7 @@ function render() {
             ? '<button class="btn-reject" onclick="rejectTrip()">Rechazar</button>'
             : '<button class="btn-reject" onclick="dismissTrip()">No aceptar</button>'}
         </div>
+        ${scheduledAccepted ? streetStartHtml() : ''}
       </div>
       ${tripQueueHtml(t)}
       <div id="notice" class="notice hidden" aria-live="polite"></div>`;
@@ -1002,6 +1004,13 @@ function render() {
 
   // ── Viaje en curso / en camino ───────────────────────────── */
   sheet.className = 'sheet active-mode';
+
+  if (t.is_street) {
+    inner.innerHTML = streetTripHtml(t);
+    bindTripQueue();
+    renderOperationalStatus();
+    return;
+  }
 
   const isEnRoute    = st === 'assigned';
   const isArriving   = st === 'arriving';
@@ -1212,6 +1221,297 @@ function finishCompletedTrip(tripId) {
   if (!DEMO) void loadTrips();
 }
 
+/* ══════════════════════════════════════════════════════════════
+   VIAJE DE LA CALLE
+   Sin pedido ni destino: cuenta los kilómetros recorridos y al finalizar
+   dice cuánto cobrar. Si no hay internet, el teléfono sigue contando.
+══════════════════════════════════════════════════════════════ */
+const STREET_TRIP_KEY = 'livre_driver_street_trip';
+const STREET_FINISH_KEY = 'livre_driver_street_finish';
+let streetArmed = { action: '', until: 0 };
+let streetClosingId = null;
+let streetStartRequest = null;
+let streetFinishSyncing = false;
+let streetDemoTimer = null;
+
+function readStreet(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    return saved && saved.user === currentDriverUserId ? saved : null;
+  } catch (_) { return null; }
+}
+function writeStreet(key, value) {
+  try {
+    if (value) localStorage.setItem(key, JSON.stringify({ ...value, user: currentDriverUserId }));
+    else localStorage.removeItem(key);
+  } catch (_) {}
+}
+
+/** Primer toque pregunta, el segundo confirma: evita iniciar o cancelar sin querer. */
+function streetConfirmed(action) {
+  if (streetArmed.action === action && Date.now() < streetArmed.until) {
+    streetArmed = { action: '', until: 0 };
+    return true;
+  }
+  streetArmed = { action, until: Date.now() + 4000 };
+  render();
+  setTimeout(() => { if (streetArmed.action && Date.now() >= streetArmed.until) { streetArmed = { action: '', until: 0 }; render(); } }, 4100);
+  return false;
+}
+const streetIsArmed = action => streetArmed.action === action && Date.now() < streetArmed.until;
+
+function streetStartHtml() {
+  const label = streetStartRequest?.sending ? 'Iniciando…' : streetIsArmed('start') ? 'Tocá otra vez para iniciar' : 'Iniciar viaje';
+  return `<button type="button" class="street-start${streetIsArmed('start') ? ' armed' : ''}"${streetStartRequest?.sending ? ' disabled' : ''} onclick="startStreetTrip()"><strong>${label}</strong><small>Pasajero de la calle</small></button>`;
+}
+
+function streetMeterNow(t) {
+  if (!t?.meter) return { km: 0, fare: null };
+  if (DEMO) return streetTotal(t.meter, Date.now(), []);
+  const points = traceQueue.pendingPoints(currentDriverUserId, t.id);
+  const now = streetTotal(t.meter, t.meterAt || Date.now(), points);
+  // Al volver internet el servidor recibe primero lo nuevo y después lo guardado: que el contador no baje en ese momento.
+  const shown = t.shown;
+  return points.length > 2 && shown && shown.km > now.km ? shown : now;
+}
+
+function streetTripHtml(t) {
+  const total = streetMeterNow(t);
+  t.shown = total;
+  const closing = streetClosingId === String(t.id);
+  return `
+    <div class="active-trip street-trip">
+      <div class="street-status"><i></i>${DEMO ? '🧪 DEMO — ' : ''}Viaje en curso · Pasajero de la calle</div>
+      <div class="street-meter" aria-live="off">
+        <span><small>Recorrido</small><strong id="streetKm">${streetKmText(total.km)}</strong></span>
+        <span><small>Va marcando</small><strong id="streetFare">${total.fare != null ? money(total.fare) : '—'}</strong></span>
+      </div>
+      <button type="button" class="btn-primary street-finish"${closing ? ' disabled' : ''} onclick="finishStreetTrip()">${closing ? 'Calculando…' : 'Finalizar viaje'}</button>
+      <button type="button" class="street-cancel${streetIsArmed('cancel') ? ' armed' : ''}"${closing ? ' disabled' : ''} onclick="cancelStreetTrip()">${streetIsArmed('cancel') ? 'Tocá otra vez para cancelar sin cobrar' : 'Cancelar viaje'}</button>
+      ${tripQueueHtml(t)}
+    </div>
+    <div id="notice" class="notice hidden"></div>`;
+}
+const streetKmText = km => `${Number(km || 0).toFixed(1).replace('.', ',')} km`;
+
+/** Actualiza sólo los números, sin redibujar la tarjeta. */
+function refreshStreetMeter() {
+  if (!selected?.is_street || !$('streetKm')) return;
+  const total = streetMeterNow(selected);
+  selected.shown = total;
+  $('streetKm').textContent = streetKmText(total.km);
+  $('streetFare').textContent = total.fare != null ? money(total.fare) : '—';
+}
+
+/** Marca cuándo llegó el contador y lo guarda por si la app se reabre sin internet. */
+function stampStreetTrips(list) {
+  const finishing = readStreet(STREET_FINISH_KEY);
+  const visible = finishing ? list.filter(t => String(t.id) !== finishing.trip) : list;
+  const street = visible.find(t => t.is_street && t.status === 'in_progress');
+  if (street) {
+    street.meterAt = Date.now();
+    if (selected?.is_street && String(selected.id) === String(street.id)) street.shown = selected.shown;
+    writeStreet(STREET_TRIP_KEY, { trip: street });
+  } else writeStreet(STREET_TRIP_KEY, null);
+  return visible;
+}
+
+function restoreStreetTrip() {
+  const saved = readStreet(STREET_TRIP_KEY)?.trip;
+  if (DEMO || selected || !saved || readStreet(STREET_FINISH_KEY)?.trip === String(saved.id)) return;
+  selected = { ...saved, restored: true };
+  trips = [selected];
+  activeTripId = String(saved.id);
+  traceQueue.rememberTrip(currentDriverUserId, activeTripId);
+  render();
+}
+
+/** Posición de este momento; si el GPS tarda, la última buena si es reciente. */
+function streetPosition(maxAgeMs) {
+  const recent = () => lastAcceptedGpsPosition && Date.now() - lastAcceptedGpsPosition.at < maxAgeMs ? lastAcceptedGpsPosition : null;
+  if (lastAcceptedGpsPosition && Date.now() - lastAcceptedGpsPosition.at < 10000) return Promise.resolve(lastAcceptedGpsPosition);
+  if (!navigator.geolocation) return Promise.resolve(recent());
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(recent()), 6000);
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      clearTimeout(timer);
+      resolve(acceptGpsPosition(coords.latitude, coords.longitude, coords.accuracy) ? lastAcceptedGpsPosition : recent());
+    }, () => { clearTimeout(timer); resolve(recent()); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 5500 });
+  });
+}
+
+async function streetRequest(path, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const r = await fetch(`${API}/mobility/driver/street-trips/${path}`, {
+      method: 'POST', headers: h(), signal: controller.signal, body: JSON.stringify({ device_id: deviceId, ...body }),
+    });
+    const data = await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, data, detail: typeof data?.detail === 'string' ? data.detail : '' };
+  } catch (_) {
+    return { ok: false, status: 0, data: null, detail: '' };
+  } finally { clearTimeout(timer); }
+}
+
+async function startStreetTrip() {
+  if (streetStartRequest?.sending) return;
+  if (operationalStatus === 'out_of_service') { showTripNotice('Estás fuera de servicio. Ponete Disponible para iniciar un viaje.'); return; }
+  if (!streetConfirmed('start')) return;
+  if (DEMO) { startStreetDemo(); return; }
+  // Si el pedido anterior quedó sin respuesta se repite el mismo: nunca se abren dos viajes.
+  const id = streetStartRequest && Date.now() - streetStartRequest.at < 120000 ? streetStartRequest.id : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  streetStartRequest = { id, at: Date.now(), sending: true };
+  render();
+  let failure = '';
+  try {
+    if (navigator.onLine === false) { failure = 'Sin internet no se puede iniciar el viaje. Probá de nuevo cuando vuelva la señal.'; return; }
+    const position = await streetPosition(20000);
+    if (!position) { failure = 'No tengo tu ubicación todavía. Revisá que el GPS esté prendido y probá de nuevo.'; return; }
+    await syncStreetFinish();
+    const answer = await streetRequest('start', { request_id: id, latitude: position.lat, longitude: position.lng });
+    if (!answer.ok) {
+      failure = answer.status ? answer.detail || 'No se pudo iniciar el viaje. Probá de nuevo.' : 'Sin internet no se puede iniciar el viaje. Probá de nuevo cuando vuelva la señal.';
+      return;
+    }
+    streetStartRequest = null;
+    const [trip] = stampStreetTrips([answer.data]);
+    if (!trip || trip.status !== 'in_progress') return;
+    lastCompletedTrip = null;
+    renderLastTripStrip();
+    clearTripRoute();
+    clearOtherDrivers();
+    selected = trip;
+    trips = [trip, ...trips.filter(t => String(t.id) !== String(trip.id))];
+    activeTripId = String(trip.id);
+    startGps();
+  } finally {
+    if (streetStartRequest) streetStartRequest.sending = false;
+    render();
+    if (failure) showTripNotice(failure);
+  }
+}
+
+/** Espera a que el servidor tenga todos los puntos: sin eso no puede calcular el precio. */
+async function sendWholeTrace(tripId, waitMs) {
+  const until = Date.now() + waitMs;
+  while (traceQueue.pending(currentDriverUserId, tripId).length) {
+    if (navigator.onLine === false || Date.now() > until) return false;
+    await flushTraceQueue();
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  return true;
+}
+
+async function finishStreetTrip() {
+  const trip = selected;
+  if (!trip?.is_street || streetClosingId) return;
+  const tripId = String(trip.id);
+  streetClosingId = tripId;
+  render();
+  try {
+    if (DEMO) { closeStreetTrip({ ...trip, ...streetDemoResult(trip) }); return; }
+    const position = await streetPosition(30000);
+    if (position) traceQueue.release(traceQueue.add(currentDriverUserId, tripId, position.lat, position.lng));
+    const local = streetTotal(trip.meter, trip.meterAt || Date.now(), traceQueue.pendingPoints(currentDriverUserId, tripId));
+    const finish = { trip: tripId, at: Date.now(), latitude: position?.lat ?? null, longitude: position?.lng ?? null, fare: local.fare };
+    if (await sendWholeTrace(tripId, 8000)) {
+      const answer = await streetRequest(`${tripId}/finish`, { latitude: finish.latitude, longitude: finish.longitude });
+      if (answer.ok) { closeStreetTrip(answer.data); return; }
+      if (answer.status === 404) { streetClosingId = null; await loadTrips(); return; }
+      if (answer.status >= 400 && answer.status < 500) { showTripNotice(answer.detail || 'No se pudo finalizar el viaje. Probá de nuevo.'); return; }
+    }
+    // Sin internet: el teléfono dice el precio y el cierre se manda solo cuando vuelve la señal.
+    writeStreet(STREET_FINISH_KEY, finish);
+    closeStreetTrip({ ...trip, driver_fare: local.fare, fare: local.fare, original_fare: local.fare, route_distance_km: local.km }, true);
+  } finally {
+    streetClosingId = null;
+    if (selected?.is_street) render();
+  }
+}
+
+function closeStreetTrip(result, offline = false) {
+  const tripId = String(result.id);
+  clearInterval(streetDemoTimer);
+  writeStreet(STREET_TRIP_KEY, null);
+  traceQueue.rememberTrip(currentDriverUserId, null);
+  activeTripId = null;
+  lastCompletedTrip = { ...result, status: 'completed' };
+  trips = trips.filter(t => String(t.id) !== tripId);
+  selected = null;
+  renderLastTripStrip();
+  render();
+  showStreetTotal(result, offline);
+  if (!DEMO) void loadTrips();
+}
+
+function showStreetTotal(result, offline) {
+  document.getElementById('streetTotal')?.remove();
+  const fare = result.driver_fare ?? result.fare;
+  const overlay = document.createElement('div');
+  overlay.id = 'streetTotal';
+  overlay.className = 'street-total';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = `<div class="street-total-card"><small>Viaje finalizado · Cobrá</small><strong>${money(fare)}</strong><span>${streetKmText(result.route_distance_km)} recorridos</span>${offline ? '<em>No hay internet: el viaje quedó guardado en el teléfono y se envía solo.</em>' : ''}<button type="button" class="btn-primary green">Listo</button></div>`;
+  overlay.querySelector('button').onclick = () => overlay.remove();
+  document.body.appendChild(overlay);
+  speak(`Viaje finalizado. Son ${Math.round(Number(fare) || 0)} pesos.`);
+}
+
+/** Manda el cierre que quedó guardado sin internet. */
+async function syncStreetFinish() {
+  const finish = !DEMO && token && currentDriverUserId ? readStreet(STREET_FINISH_KEY) : null;
+  if (!finish || streetFinishSyncing || navigator.onLine === false) return;
+  streetFinishSyncing = true;
+  try {
+    if (!await sendWholeTrace(finish.trip, 8000)) return;
+    const answer = await streetRequest(`${finish.trip}/finish`, {
+      latitude: finish.latitude, longitude: finish.longitude, charged_fare: finish.fare,
+      age_ms: Math.min(86400000, Math.max(1, Date.now() - finish.at)),
+    });
+    // 404/409: la central ya lo cerró; no queda nada para mandar.
+    if (answer.ok || answer.status === 404 || answer.status === 409) writeStreet(STREET_FINISH_KEY, null);
+  } finally { streetFinishSyncing = false; }
+}
+setInterval(() => { void syncStreetFinish(); }, 10000);
+
+async function cancelStreetTrip() {
+  if (!selected?.is_street || streetClosingId || !streetConfirmed('cancel')) return;
+  const tripId = String(selected.id);
+  if (DEMO) { clearInterval(streetDemoTimer); selected = null; trips = []; render(); return; }
+  streetClosingId = tripId;
+  render();
+  let changed = false;
+  try { changed = await changeStatus('cancelled', tripId); } finally { streetClosingId = null; }
+  if (!changed) { if (selected) render(); showTripNotice('No se pudo cancelar el viaje. Revisá la conexión y probá de nuevo.'); return; }
+  writeStreet(STREET_TRIP_KEY, null);
+  traceQueue.rememberTrip(currentDriverUserId, null);
+  activeTripId = null;
+  trips = trips.filter(t => String(t.id) !== tripId);
+  selected = null;
+  render();
+  showTripNotice('Viaje cancelado. No se cobra.');
+  void loadTrips();
+}
+
+function startStreetDemo() {
+  selected = { id: 'DEMO-CALLE', is_street: true, status: 'in_progress', origin: 'Av. Alem 945', meter: { km: 0, price_per_km: 1610, fixed_cost: 2153 } };
+  trips = [selected];
+  lastCompletedTrip = null;
+  renderLastTripStrip();
+  render();
+  clearInterval(streetDemoTimer);
+  streetDemoTimer = setInterval(() => {
+    if (!selected?.is_street) { clearInterval(streetDemoTimer); return; }
+    selected.meter.km += 0.05;
+    refreshStreetMeter();
+  }, 1000);
+}
+function streetDemoResult(trip) {
+  const total = streetTotal(trip.meter, Date.now(), []);
+  return { driver_fare: total.fare, fare: total.fare, route_distance_km: total.km };
+}
 
 /** Solo en DEMO: reinicia el viaje mock para poder recorrer el flujo de nuevo */
 function demoReset() {
@@ -1239,7 +1539,7 @@ function handleNetworkOnline() {
   restartGpsAfterBackground();
   startTripsPolling();
   flushPendingGpsLocation();
-  void flushTraceQueue();
+  void flushTraceQueue().finally(() => syncStreetFinish());
 }
 
 function handleNetworkOffline() {
@@ -1314,10 +1614,13 @@ async function loadTrips() {
     httpStatus = r.status;
     if (r.status === 401) { void handleUnauthorized(); return false; }
     if (!r.ok) throw Error(r.status);
-    const nextTrips = await r.json();
+    const receivedTrips = await r.json();
+    if (requestEpoch !== authEpoch || requestToken !== token) return false;
+    // Está iniciando o cerrando un viaje de la calle: esta foto puede ser anterior a ese cambio.
+    if (streetClosingId || streetStartRequest?.sending) return true;
+    const nextTrips = stampStreetTrips(receivedTrips);
     const operationalTrips = operationalTripsOnly(nextTrips);
     receivedCount = operationalTrips.length;
-    if (requestEpoch !== authEpoch || requestToken !== token) return false;
     const visibleTrips = nextTrips.filter(t => DRIVER_CARD_STATUSES.includes(t.status) && !rejectedTripIds.has(String(t.id)));
     const selectedStillPresent = selected && visibleTrips.some(t => String(t.id) === String(selected.id));
     // Cancelado desde el dashboard: el backend deja de listarlo. Si el viaje activo desaparece, se trata como cancelado.
@@ -1336,8 +1639,11 @@ async function loadTrips() {
       render();
     } else if (selectedCancelled) {
       stopTripAlert();
-      openCancellationPopup('Viaje cancelado', 'El pasajero canceló el viaje.');
-      addDriverNotification('Viaje cancelado', 'El pasajero canceló el viaje.', false);
+      if (!selected.restored) {
+        const reason = selected.is_street ? 'La central canceló el viaje.' : 'El pasajero canceló el viaje.';
+        openCancellationPopup('Viaje cancelado', reason);
+        addDriverNotification('Viaje cancelado', reason, false);
+      }
       lastCancelledTrip = { ...selected, status: 'cancelled' };
       selected = null;
       emptyTripsReads = 0;
@@ -1614,6 +1920,7 @@ async function sendLocation(lat, lng, accuracy = null, sessionEpoch = authEpoch)
   const sendTimer = setTimeout(() => { timedOut = true; controller.abort(); }, GPS_SEND_TIMEOUT_MS);
   const traceTripId = currentTraceTripId();
   const traceId = traceTripId ? traceQueue.add(currentDriverUserId, traceTripId, Number(lat), Number(lng)) : null;
+  refreshStreetMeter();
   const body = JSON.stringify({ latitude: lat, longitude: lng, device_id: deviceId });
   try {
     const liveResponse = await fetch(`${API}/mobility/driver/location`, {
@@ -2145,7 +2452,7 @@ function scheduleRouteRefresh() {
 }
 
 async function loadTripRoute(phase) {
-  if (DEMO || !selected || !map) return false;
+  if (DEMO || !selected || !map || selected.is_street) return false; // sin destino no hay ruta
   const tripId = String(selected.id);
   const requestSequence = ++routeRequestSequence;
   if (routeRequestController && routeRequestPhase === phase) return false;
@@ -3006,6 +3313,7 @@ function openApp() {
   startGps();
   // La tarjeta de viaje no depende de que el estado operativo responda:
   // al abrir/reanudar, pedir el snapshot inmediatamente.
+  restoreStreetTrip();
   startTripsPolling();
   void loadOperationalStatus();
 }
@@ -3354,6 +3662,17 @@ function handiePassengerName(trip) {
 
 function handieTripInfo(trip) {
   if (!trip) return null;
+  if (trip.is_street) {
+    const total = streetMeterNow(trip);
+    return {
+      has_trip: true, trip_id: trip.id, status: trip.status, status_text: 'viaje de la calle en curso',
+      passenger_first_name: null, requested_by_first_name: null, passenger_phone: null,
+      origin: trip.origin, destination: 'sin destino cargado: se cobra lo recorrido al finalizar', stops: [],
+      service: 'Livre Express', payment: 'efectivo al conductor', fare: null,
+      distance_km: total.km, scheduled_at: null, notes: 'Pasajero levantado en la calle: no tiene chat ni teléfono, y el viaje no se puede pasar a otro conductor.',
+      can_message_passenger: false,
+    };
+  }
   const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
   const stops = (tripStopsCache[trip.id] || []).map(st => st.address).filter(Boolean);
   return {
@@ -3389,6 +3708,7 @@ function handieTripContext() {
     info.scheduled_at ? `programado para ${info.scheduled_at}` : '',
     info.notes ? `notas: ${info.notes}` : '',
   ].filter(Boolean).join(', ');
+  if (!info.can_message_passenger) return `Datos del viaje actual del conductor: ${parts}. Para cerrarlo, el conductor toca «Finalizar viaje» y la pantalla le dice cuánto cobrar. Funcionás como manos libres: seguí escuchando, no cortes la conversación.`;
   return `Datos del viaje actual del conductor: ${parts}. Si pregunta por el pasajero o el viaje, dale todos estos datos; nunca digas que no tenés información. Podés mandarle mensajes al pasajero con la herramienta send_passenger_message: si el conductor te pide avisarle o decirle algo al pasajero, mandalo y confirmale que se envió. Funcionás como manos libres: seguí escuchando, no cortes la conversación.`;
 }
 
