@@ -195,7 +195,7 @@ function renderLastTripStrip() {
   const km = tripKmApprox(t);
   const fare = t.driver_fare ?? t.fare ?? t.original_fare;
   const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(firstNameOf(t.passenger_name)) : 'Pasajero Livre';
-  strip.innerHTML = `<div><strong>Último viaje · ${pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `${String(km).replace('.', ',')} km` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
+  strip.innerHTML = `<div><strong>Último viaje · ${t.is_street ? 'Pasajero de la calle' : pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `${String(km).replace('.', ',')} km` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
   strip.classList.remove('hidden');
 }
 
@@ -205,6 +205,7 @@ function openTripDetail(t) {
   const fecha = t.completed_at ? new Date(t.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha';
   $('tripDetailBody').innerHTML = `
     <dl class="trip-detail-list">
+      ${t.is_street ? '<dt>Tipo</dt><dd>Viaje de la calle</dd>' : ''}
       <dt>Pasajero</dt><dd>${esc(pasajero)}</dd>
       <dt>Origen</dt><dd>${esc(t.origin || '—')}</dd>
       <dt>Destino</dt><dd>${esc(t.destination || '—')}</dd>
@@ -215,6 +216,8 @@ function openTripDetail(t) {
   $('tripDetailModal').classList.remove('hidden');
   $('tripDetailModal').setAttribute('aria-hidden', 'false');
 }
+
+const streetTagHtml = item => item?.is_street ? '<em class="street-tag">Viaje de la calle</em>' : '';
 
 async function loadTripsHistory() {
   const list = $('tripsHistoryList');
@@ -230,7 +233,7 @@ async function loadTripsHistory() {
     const data = await r.json();
     const items = data.items || [];
     if (!items.length) { list.innerHTML = '<p class="comms-notice">No hay viajes finalizados en el período elegido.</p>'; return; }
-    list.innerHTML = items.map((item, i) => `<button type="button" class="trip-history-row" data-trip-index="${i}"><strong>${esc(item.origin)} → ${esc(item.destination)}</strong><span>${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha')} · ${item.driver_fare != null ? money(item.driver_fare) : '—'}</span></button>`).join('');
+    list.innerHTML = items.map((item, i) => `<button type="button" class="trip-history-row" data-trip-index="${i}">${streetTagHtml(item)}<strong>${esc(item.origin)} → ${esc(item.destination)}</strong><span>${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin fecha')} · ${item.driver_fare != null ? money(item.driver_fare) : '—'}</span></button>`).join('');
     list.querySelectorAll('[data-trip-index]').forEach(btn => btn.addEventListener('click', () => openTripDetail({
       ...items[Number(btn.dataset.tripIndex)],
       origin: items[Number(btn.dataset.tripIndex)].origin,
@@ -936,6 +939,7 @@ function render() {
       ${operationalControlsHtml()}
       <div id="notice" class="notice hidden"></div>`;
     renderOperationalStatus();
+    placeStreetStart();
     return;
   }
 
@@ -1259,6 +1263,18 @@ function streetConfirmed(action) {
   return false;
 }
 const streetIsArmed = action => streetArmed.action === action && Date.now() < streetArmed.until;
+
+/** La barra de estados cambia de alto y posición según la pantalla: el botón se ubica midiéndola. */
+function placeStreetStart() {
+  const bar = document.querySelector('.sheet.empty-state .operational-panel');
+  if (!bar?.offsetHeight) return;
+  const style = getComputedStyle(bar);
+  const root = document.documentElement.style;
+  root.setProperty('--street-start-bottom', `${(parseFloat(style.bottom) || 0) + (parseFloat(style.marginBottom) || 0) + bar.offsetHeight + 10}px`);
+  const start = document.querySelector('.street-start').getBoundingClientRect();
+  root.setProperty('--last-trip-bottom', `${Math.round(window.innerHeight - start.top + 10)}px`);
+}
+window.addEventListener('resize', placeStreetStart);
 
 function streetStartHtml() {
   const label = streetStartRequest?.sending ? 'Iniciando…' : streetIsArmed('start') ? 'Tocá otra vez para iniciar' : 'Iniciar viaje';
@@ -2990,6 +3006,7 @@ function historyTotalsHtml(data, title = '') {
   return `${title ? `<h3 class="history-section-title">${title}</h3>` : ''}
     <div class="history-summary" aria-label="Resumen económico del día">
       <div class="history-stat"><small>Viajes realizados</small><strong>${totals.trips == null ? 'No informado' : totals.trips}</strong></div>
+      ${Number(data.street_trips) > 0 ? `<div class="history-stat"><small>De la calle</small><strong>${Number(data.street_trips)}</strong></div>` : ''}
       <div class="history-stat"><small>Total facturado</small><strong>${displayMoney(totals.billed)}</strong></div>
       <div class="history-stat"><small>Importe del conductor</small><strong>${displayMoney(totals.driver)}</strong></div>
       <div class="history-stat"><small>Comisiones</small><strong>${displayMoney(totals.commission)}</strong></div>
@@ -3006,7 +3023,7 @@ function historyNotice(message) {
 function renderHistory(data) {
   $('historySummary').innerHTML = historyTotalsHtml(data);
   $('historyList').innerHTML = data.items?.length
-    ? data.items.map(item => `<div class="history-item"><strong>${esc(item.origin)} → ${esc(item.destination)}</strong><br><span>${esc(item.status)} · ${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR') : 'Sin fecha')}</span><br><b>${money(item.fare)}</b></div>`).join('')
+    ? data.items.map(item => `<div class="history-item">${streetTagHtml(item)}<strong>${esc(item.origin)} → ${esc(item.destination)}</strong><br><span>${item.status === 'completed' ? 'Finalizado' : esc(item.status)}${item.is_street && tripKmApprox(item) != null ? ` · ${String(tripKmApprox(item)).replace('.', ',')} km` : ''} · ${esc(item.completed_at ? new Date(item.completed_at).toLocaleString('es-AR') : 'Sin fecha')}</span><br><b>${money(item.fare)}</b></div>`).join('')
     : '<div class="history-item"><span>No hay viajes finalizados en el período.</span></div>';
   $('historyClosure').innerHTML = `<button id="closeShiftButton" class="settings-preview" type="button">Finalizar turno y guardar cierre</button>`;
   $('closeShiftButton').onclick = closeDriverShift;
@@ -3043,7 +3060,7 @@ async function loadDriverClosures() {
     const closures = await r.json();
     if (!closures.length) return;
     document.querySelector('[data-closures]')?.remove();
-    $('historyClosure').insertAdjacentHTML('beforeend', `<div class="history-item" data-closures><strong>Cierres guardados</strong><br>${closures.slice(0, 5).map(c => `${esc(c.closure_date)} · ${c.trip_count} viajes · ${money(c.total_revenue)} <button class="settings-preview" type="button" data-pdf-id="${esc(c.id)}">PDF</button>`).join('<br>')}</div>`);
+    $('historyClosure').insertAdjacentHTML('beforeend', `<div class="history-item" data-closures><strong>Cierres guardados</strong><br>${closures.slice(0, 5).map(c => `${esc(c.closure_date)} · ${c.trip_count} viajes${Number(c.street_trips) > 0 ? ` (${Number(c.street_trips)} de la calle)` : ''} · ${money(c.total_revenue)} <button class="settings-preview" type="button" data-pdf-id="${esc(c.id)}">PDF</button>`).join('<br>')}</div>`);
     document.querySelectorAll('[data-pdf-id]').forEach(button => { button.onclick = () => downloadShiftPdf(button.dataset.pdfId); });
   } catch (_) {}
 }
