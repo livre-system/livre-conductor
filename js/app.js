@@ -3380,6 +3380,7 @@ function openDriverNotifications() {
 
 
 let passengerMessageInitialized = false;
+let passengerMessageCount = 0;
 let passengerUnreadMessageCount = 0;
 let passengerMessageTripId = '';
 let seenPassengerMessageIds = new Set();
