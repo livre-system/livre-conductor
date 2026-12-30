@@ -523,26 +523,6 @@ async function beep() {
   }
 }
 
-function playCancellationAlert() {
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    const context = new AudioContextClass();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const now = context.currentTime;
-    oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(260, now);
-    oscillator.frequency.exponentialRampToValueAtTime(130, now + 0.18);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.2);
-    window.setTimeout(() => context.close().catch(() => {}), 350);
-  } catch (_) {}
-}
-
 function installAudioGestureUnlock() {
   const events = ['pointerdown', 'touchstart', 'keydown'];
   const onGesture = () => {
@@ -608,7 +588,6 @@ function shortAddress(address) {
   const city = rest.find(x => !isNoise(x)) || (partido ? partido.replace(/^Partido de\s+/i, '') : '');
   return city ? `${street}, ${city}` : street;
 }
-function toggleTheme() { preferences.theme = preferences.theme === 'light' ? 'dark' : 'light'; savePreferences(); loadPreferences(); }
 let activeModal = null;
 let modalReturnFocus = null;
 function setModalOpen(id, open) {
@@ -1530,15 +1509,6 @@ function streetDemoResult(trip) {
 }
 
 /** Solo en DEMO: reinicia el viaje mock para poder recorrer el flujo de nuevo */
-function demoReset() {
-  DEMO_TRIP.status = 'searching';
-  selected = { ...DEMO_TRIP };
-  trips = [selected];
-  announcedTripIds.clear();
-  render();
-  announceNewTrip(selected);
-}
-
 /* ══════════════════════════════════════════════════════════════
    BACKEND CALLS — Hermes conecta estas funciones al API real
    En DEMO todas retornan inmediatamente sin tocar la red.
@@ -2219,51 +2189,6 @@ function updateMapFollowButton() {
   button.textContent = followOwnLocation ? '◎ Siguiendo' : '◎ Volver a mí';
 }
 
-function centerOnOwnLocation() {
-  followOwnLocation = true;
-  updateMapFollowButton();
-  if (marker && map) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15), { animate: true });
-  else showNotice('Todavía no hay una ubicación GPS válida.');
-}
-
-function fitActiveMapContent() {
-  if (!map) return;
-  const bounds = L.latLngBounds([]);
-  let hasPoints = false;
-  [routeLayers.pickup, routeLayers.trip].forEach(layer => {
-    if (layer.points.length) { layer.points.forEach(point => bounds.extend(point)); hasPoints = true; }
-  });
-  if (showOwnTrace && ownTracePoints.length) {
-    ownTracePoints.forEach(point => bounds.extend(point));
-    hasPoints = true;
-  }
-  if (marker) { bounds.extend(marker.getLatLng()); hasPoints = true; }
-  if (hasPoints) {
-    followOwnLocation = false;
-    updateMapFollowButton();
-    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 16, animate: true });
-  } else showNotice('Todavía no hay una ruta o posición para encuadrar.');
-}
-
-function toggleOwnTrace() {
-  showOwnTrace = !showOwnTrace;
-  if (ownTraceLine && map) {
-    if (showOwnTrace) ownTraceLine.addTo(map);
-    else map.removeLayer(ownTraceLine);
-  } else if (showOwnTrace && map && ownTracePoints.length > 1) {
-    ownTraceLine = L.polyline(ownTracePoints, {
-      color: routeDeviation.level === 'off_route' ? '#ef4444' : routeDeviation.level === 'warning' ? '#f59e0b' : '#ffffff',
-      weight: 6, opacity: 0.95, lineCap: 'round', lineJoin: 'round',
-    }).addTo(map);
-  }
-  const button = $('mapTraceButton');
-  if (button) {
-    button.classList.toggle('active', showOwnTrace);
-    button.setAttribute('aria-pressed', String(showOwnTrace));
-    button.textContent = showOwnTrace ? 'Trazo visible' : 'Mostrar trazo';
-  }
-}
-
 function formatRouteDistance(km) {
   const value = Number(km);
   if (!Number.isFinite(value) || value <= 0) return 'Distancia no disponible';
@@ -2363,18 +2288,6 @@ function remainingRouteKm(points, from) {
   let km = best;
   for (let i = nearest; i < points.length - 1; i += 1) km += hav(points[i], points[i + 1]);
   return km;
-}
-
-function activeTripInfoHtml(t, toPickup) {
-  const service = serviceTypeLabel(t);
-  const fare = t.driver_fare ?? t.fare;
-  const km = remainingRouteKm(plannedRoutePoints, lastDriverPoint) ?? routeSummary?.distance_km;
-  const duration = routeSummary?.duration_min != null ? formatRouteDuration(routeSummary.duration_min) : '—';
-  return `<div class="trip-info-grid">
-    <div class="trip-info-cell"><small>${service ? esc(service) : 'Servicio'}</small><strong>${fare != null ? money(fare) : 'Sin importe'}</strong></div>
-    <div class="trip-info-cell"><small>${toPickup ? 'Para origen' : 'Para destino'}</small><strong id="activeTripKm">${formatRouteDistance(km)}</strong></div>
-    <div class="trip-info-cell"><small>Estimado</small><strong>${esc(duration)}</strong></div>
-  </div>`;
 }
 
 function renderRouteGuidance() {
@@ -2633,15 +2546,6 @@ function driverHeading(from, to) {
   return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 }
 
-function driverHeadingIcon(heading) {
-  return L.divIcon({
-    className: 'driver-heading-icon',
-    html: `<span style="transform: rotate(${heading + 90}deg)">➤</span>`,
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-  });
-}
-
 function appendOwnTracePoint(lat, lng) {
   if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
   const point = [lat, lng];
@@ -2855,14 +2759,6 @@ async function loadOtherDrivers() {
    NOTIFICACIÓN DE VIAJE NUEVO
 ══════════════════════════════════════════════════════════════ */
 // Distancia en línea recta (aprox.) entre dos puntos, en km.
-function kmBetween(a, b) {
-  if (!a || !b || [a.lat ?? a.latitude, a.lng ?? a.longitude, b.lat ?? b.latitude, b.lng ?? b.longitude].some(v => !Number.isFinite(Number(v)))) return null;
-  const lat1 = Number(a.lat ?? a.latitude), lng1 = Number(a.lng ?? a.longitude);
-  const lat2 = Number(b.lat ?? b.latitude), lng2 = Number(b.lng ?? b.longitude);
-  const rad = x => x * Math.PI / 180;
-  const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 // Fila de kilómetros en la tarjeta del viaje: hasta el pasajero y del origen al destino.
 function tripKmRowHtml(t) {
   // Solo el recorrido del viaje (origen → destino). Si no hay coordenadas válidas, no se muestra.
@@ -3104,14 +3000,6 @@ async function downloadShiftPdf(closureId) {
     return false;
   }
 }
-function openHistory() {
-  setModalOpen('historyModal', true);
-  const today = localDateInput();
-  if (!$('historyFrom').value) $('historyFrom').value = today;
-  if (!$('historyTo').value) $('historyTo').value = today;
-  loadDriverHistory();
-}
-
 function onNativeTripNotification(tripId) {
   if (!tripId) return false;
   const id = String(tripId);
