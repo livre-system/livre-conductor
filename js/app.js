@@ -2178,7 +2178,8 @@ function updateGpsPill() {
    MAPA
 ══════════════════════════════════════════════════════════════ */
 async function loadTripTrace() {
-  if (DEMO || !selected) return false;
+  // Una oferta sin aceptar todavía no tiene recorrido propio.
+  if (DEMO || !selected || !(tripUsesMapRoute(selected.status) || selected.status === 'completed')) return false;
   const tripId = String(selected.id);
   const requestSequence = ++traceRequestSequence;
   try {
@@ -3539,6 +3540,16 @@ async function loadPassengerMessages() {
   const tripId = commsTripId();
   if (!tripId || DEMO) return;
   const response = await fetch(`${API}/mobility/driver/trips/${encodeURIComponent(tripId)}/messages`, { headers: h() });
+  if (response.status === 404) {
+    // El servidor dice que ese viaje ya no es de este chofer: soltarlo para no seguir preguntando por él.
+    if (String(activeTripId) === tripId) activeTripId = null;
+    if (passengerUnreadMessageCount) {
+      passengerUnreadMessageCount = 0;
+      updatePassengerMessageBadge();
+    }
+    void loadTrips();
+    return;
+  }
   if (!response.ok) return;
   const items = await response.json();
   if (passengerMessageTripId !== tripId) {
