@@ -96,9 +96,9 @@ describe('driver operational status synchronization', () => {
   });
 
   it('shows the pickup address before arrival and the destination after starting the trip', () => {
-    assert.match(source, /const activeAddressLabel = toPickup \? 'Retiro del cliente' : 'Destino';/);
+    assert.match(source, /const activeAddressLabel = toPickup \? 'Busca al pasajero' : 'Llevalo a su destino';/);
     assert.match(source, /const activeAddress = toPickup \? t\.origin : t\.destination;/);
-    assert.match(source, /<small>\$\{activeAddressLabel\}<\/small>\$\{esc\(activeAddress \|\| 'No informado'\)\}/);
+    assert.match(source, /<small>\$\{activeAddressLabel\}<\/small>\$\{esc\(shortAddress\(activeAddress\) \|\| 'No informado'\)\}/);
   });
 
   it('renders every assigned trip while another trip is selected', () => {
@@ -178,7 +178,7 @@ describe('driver operational status synchronization', () => {
   it('announces each newly assigned trip, including when an older trip stays open', () => {
     assert.match(source, /const freshTrips = trips\.filter\(t => isPendingOffer\(t\) && !announcedTripIds/);
     assert.match(source, /freshTrips\.forEach\(announceNewTrip\)/);
-    assert.match(source, /showNotice\(`Nuevo viaje disponible/);
+    assert.match(source, /showNotice\('Nuevo viaje disponible/);
   });
 
   it('renders demo trips without requiring a JWT token', () => {

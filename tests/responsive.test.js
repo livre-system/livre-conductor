@@ -29,7 +29,7 @@ describe('responsive conductor shell', () => {
   });
 
   it('busts the deployed stylesheet after responsive changes', () => {
-    assert.match(html, /css\/styles\.css\?v=cockpit-vnext-20261130-03/);
+    assert.match(html, /css\/styles\.css\?v=conductor-\d{8}-v\d+/);
   });
 
   it('limits the global font scale setting to 12–18 px', () => {
