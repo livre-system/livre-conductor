@@ -3882,7 +3882,7 @@ async function startHandieConversation() {
       },
     };
     // Primero la voz de OpenAI; si está apagada o falla, la de ElevenLabs.
-    const { tryLive } = await import('./livi-live.js?v=1');
+    const { tryLive } = await import('./livi-live.js?v=2');
     const live = await tryLive({
       url: `${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-live`, headers: h(),
       body: { speed: String(preferences.voiceSpeed || '1') }, idleCloseMs: 300000, ...handieOptions,

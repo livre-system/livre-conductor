@@ -5,7 +5,7 @@ const CONNECT_MS = 12000;
 const TURN_MS = 1200;
 const MAX_CONTEXT = 1400;
 
-export async function startSession({ connect, clientTools = {}, idleCloseMs = 0, onConnect, onDisconnect, onError, onMessage, onModeChange, onStatusChange }) {
+export async function startSession({ connect, clientTools = {}, idleCloseMs = 0, firstCloseMs = 0, onConnect, onFirstSpeech, onDisconnect, onError, onMessage, onModeChange, onStatusChange }) {
   const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const peer = new RTCPeerConnection();
   const speaker = document.createElement('audio');
@@ -15,7 +15,7 @@ export async function startSession({ connect, clientTools = {}, idleCloseMs = 0,
   document.body.appendChild(speaker);
   const channel = peer.createDataChannel('oai-events');
   let ready = false, closed = false, greeting = '', mode = 'listening';
-  let idleTimer = 0, dropTimer = 0;
+  let idleTimer = 0, dropTimer = 0, spoken = false;
   const turn = { source: '', text: '', timer: 0 };
 
   const send = event => { if (channel.readyState === 'open') channel.send(JSON.stringify(event)); };
@@ -29,10 +29,13 @@ export async function startSession({ connect, clientTools = {}, idleCloseMs = 0,
   const setMode = next => { if (mode !== next) { mode = next; onModeChange?.({ mode }); } };
   const alive = () => {
     clearTimeout(idleTimer);
-    if (idleCloseMs) idleTimer = setTimeout(() => finish({ reason: 'silencio' }), idleCloseMs);
+    // firstCloseMs: espera más corta mientras la persona todavía no habló.
+    const wait = (!spoken && firstCloseMs) || idleCloseMs;
+    if (wait) idleTimer = setTimeout(() => finish({ reason: 'silencio' }), wait);
   };
   const heard = (source, delta) => {
     if (!delta) return;
+    if (source === 'user' && !spoken) { spoken = true; onFirstSpeech?.(); }
     alive();
     if (turn.source !== source) { flush(); turn.source = source; }
     turn.text += delta;
@@ -87,7 +90,10 @@ export async function startSession({ connect, clientTools = {}, idleCloseMs = 0,
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Livi tardó demasiado en conectar')), CONNECT_MS);
       const fail = error => { clearTimeout(timer); reject(error); };
-      peer.ontrack = event => { speaker.srcObject = event.streams[0] || new MediaStream([event.track]); speaker.play?.().catch(() => {}); };
+      peer.ontrack = event => { speaker.srcObject = event.streams[0] || new MediaStream([event.track]); speaker.play?.().catch(() => {
+        // El navegador no deja sonar sin un toque: suena con el primero.
+        document.addEventListener('pointerdown', () => { if (!closed) speaker.play().catch(() => {}); }, { once: true, capture: true });
+      }); };
       peer.onconnectionstatechange = () => {
         clearTimeout(dropTimer);
         if (peer.connectionState === 'failed') {
