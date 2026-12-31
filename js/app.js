@@ -3796,6 +3796,13 @@ async function startHandieConversation() {
       },
       onDisconnect: (details) => {
         if (handieSessionId !== sessionId || handieUserClosing) return;
+        if (details?.reason === 'silencio') {
+          // Con Livi cerrada, los mensajes del pasajero los lee el teléfono (speakPassengerMessages).
+          handieConversation = null;
+          try { window.AndroidGps?.setVoiceActive?.(false); } catch (_) {}
+          setHandieState(false, 'Livi en pausa. Tocá para hablar.');
+          return;
+        }
         diagLog('handie_voice_disconnected', { reconnecting: true, reason: String(details?.reason || details?.message || '').slice(0, 160) });
         handieReconnectAttempts += 1;
         if (handieReconnectAttempts > 5) {
@@ -3820,7 +3827,7 @@ async function startHandieConversation() {
     const { tryLive } = await import('./livi-live.js?v=1');
     const live = await tryLive({
       url: `${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-live`, headers: h(),
-      body: { speed: String(preferences.voiceSpeed || '1') }, ...handieOptions,
+      body: { speed: String(preferences.voiceSpeed || '1') }, idleCloseMs: 300000, ...handieOptions,
     });
     if (live) {
       // Si el chofer la cerró mientras conectaba, no queda abierta.
