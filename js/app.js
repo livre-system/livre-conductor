@@ -1747,6 +1747,15 @@ async function changeStatus(status, tripId = selected?.id) {
         await loadTrips();
         return true;
       }
+      // Otro conductor lo tomó un instante antes: se saca la tarjeta en vez de dejar un «Aceptar» que no anda.
+      if (statusCode === 409 && status === 'assigned' && /ya fue tomado/i.test(detail)) {
+        trips = trips.filter(t => String(t.id) !== normalizedTripId);
+        if (selected && String(selected.id) === normalizedTripId) selected = null;
+        render();
+        await loadTrips();
+        showNotice('Otro conductor tomó este viaje antes. Te avisamos cuando entre el próximo.');
+        return false;
+      }
       if (statusCode === 404 || statusCode === 409) {
         const lostTripId = normalizedTripId;
         if (statusCode === 404) {
@@ -1754,7 +1763,7 @@ async function changeStatus(status, tripId = selected?.id) {
           if (selected && String(selected.id) === lostTripId) selected = null;
         }
         render();
-        showNotice(`${statusCode === 409 ? 'El backend rechazó el cambio' : 'Ese viaje ya no está disponible'}: ${detail}`);
+        showNotice(statusCode === 409 ? detail : `Ese viaje ya no está disponible: ${detail}`);
         if (statusCode === 404) void loadTrips();
         return false;
       }
