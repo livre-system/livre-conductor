@@ -2903,7 +2903,8 @@ async function changeOperationalStatus(status) {
     operationalStatus = data.status;
     updateOwnMarkerStyle();
     renderOperationalStatus();
-    await requestImmediateGpsSync();
+    // La ubicación se manda en paralelo: con mala señal tarda hasta 15 segundos y el estado ya quedó guardado.
+    void requestImmediateGpsSync();
     await loadTrips();
     return true;
   } catch (e) {
