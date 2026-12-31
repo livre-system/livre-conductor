@@ -20,10 +20,14 @@ done
 adb shell cmd connectivity airplane-mode enable
 sleep 4
 adb shell pm clear com.livre.conductor.demo
+adb shell pm grant com.livre.conductor.demo android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n com.livre.conductor.demo/com.livre.conductor.MainActivity
 sleep 8; shot demo-3-sin-internet
 adb shell cmd connectivity airplane-mode disable
 sleep 30; shot demo-4-vuelve-internet
 adb shell pidof com.livre.conductor.demo
+# Pantalla de inicio con los dos íconos
+adb shell input keyevent HOME; sleep 1
+adb shell input swipe 540 1900 540 500 300; sleep 3; shot iconos
 adb logcat -d > capturas/logcat.txt
 if grep -E "FATAL EXCEPTION|ANR in com.livre" capturas/logcat.txt; then exit 1; fi

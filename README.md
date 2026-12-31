@@ -5,7 +5,7 @@ avisan cada paso. Funciona en el navegador y como APK de Android.
 
 - Producción web: https://livre-conductor-production.up.railway.app
 - Stack: HTML + JavaScript sin frameworks · Leaflet (mapa) · Nginx (Docker) · Railway
-- APK Android: WebView en `android/` (última versión: v23)
+- APK Android: WebView en `android/` (última versión: v24, oficial y demo)
 - Habla solo con Livre Cloud (`livre-cloud`)
 - Desarrollado por Estudio HASH
 

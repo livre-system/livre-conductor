@@ -30,6 +30,8 @@ jobs:
           gradle-version: '8.7'
       - name: Validate release source
         run: python3 tools/verify_release.py
+      - name: Unit tests
+        run: gradle --no-daemon -p android :app:testDemoDebugUnitTest
       - name: Restore release keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

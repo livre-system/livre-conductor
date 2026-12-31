@@ -190,10 +190,15 @@ function mountVideo(host, first) {
       node.alt = ''; node.src = ASSETS + 'oferta.webp';
     } else {
       node = document.createElement('video');
-      node.muted = true; node.loop = true; node.playsInline = true; node.autoplay = !calm.matches; node.preload = 'auto';
+      node.muted = true; node.loop = true; node.playsInline = true; node.autoplay = true; node.preload = 'auto';
       node.disablePictureInPicture = true;
       node.src = ASSETS + name + '.mp4';
-      if (!calm.matches) node.play?.().catch(() => {});
+      // Hasta tener imagen queda oculto: Android dibuja un botón de «play» gigante en su lugar.
+      // Con las animaciones apagadas se muestra quieto, en el primer cuadro.
+      const video = node;
+      video.style.visibility = 'hidden';
+      video.addEventListener('playing', () => { video.style.visibility = ''; if (calm.matches) video.pause(); });
+      video.play?.().catch(() => {});
     }
     node.className = 'livre-3d-video';
     node.setAttribute('aria-hidden', 'true');
