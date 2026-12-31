@@ -174,29 +174,11 @@ let acceptInFlight = false;
 let statusChangeInFlight = false;
 let authMode    = 'login';
 let operationalStatus = 'available';
-let lastCompletedTrip = null;
 
 // Distancia real por calle, guardada por el backend al crear el viaje.
 function tripKmApprox(t) {
   const km = Number(t?.route_distance_km);
   return Number.isFinite(km) && km > 0 ? Math.round(km * 10) / 10 : null;
-}
-
-function renderLastTripStrip() {
-  let strip = document.getElementById('lastTripStrip');
-  if (!strip) {
-    strip = document.createElement('div');
-    strip.id = 'lastTripStrip';
-    strip.className = 'last-trip-strip hidden';
-    document.getElementById('map')?.appendChild(strip);
-  }
-  if (!lastCompletedTrip) { strip.classList.add('hidden'); strip.innerHTML = ''; return; }
-  const t = lastCompletedTrip;
-  const km = tripKmApprox(t);
-  const fare = t.driver_fare ?? t.fare ?? t.original_fare;
-  const pasajero = t.passenger_name && !/^pasajero web$/i.test(String(t.passenger_name).trim()) ? esc(firstNameOf(t.passenger_name)) : 'Pasajero Livre';
-  strip.innerHTML = `<div><strong>Último viaje · ${t.is_street ? 'Pasajero de la calle' : pasajero}</strong><span>${fare != null ? money(fare) : 'Importe no informado'} · ${km != null ? `${String(km).replace('.', ',')} km` : 'Distancia no informada'}</span></div><small>Se oculta al ponerte Disponible</small>`;
-  strip.classList.remove('hidden');
 }
 
 function openTripDetail(t) {
@@ -1192,16 +1174,46 @@ function finishCompletedTrip(tripId) {
   enRouteTripIds.delete(String(tripId));
   persistEnRouteTrips();
   activeTripId = null;
-  // La tarjeta desaparece, pero la ruta y el importe quedan en el mapa hasta que el conductor vuelva a Disponible.
-  if (selected && String(selected.id) === String(tripId)) lastCompletedTrip = { ...selected, status: 'completed' };
-  renderLastTripStrip();
+  const finished = selected && String(selected.id) === String(tripId) ? selected : null;
   // El viaje terminado no debe quedar visible hasta el próximo polling.
   trips = trips.filter(t => String(t.id) !== String(tripId));
   selected = null;
   document.body.classList.remove('trip-active');
+  clearFinishedTripMap();
   render();
-  showNotice('Viaje finalizado correctamente.');
+  if (finished) showTripDone(finished);
+  else showNotice('Viaje finalizado correctamente.');
   if (!DEMO) void loadTrips();
+}
+
+/** Al terminar no queda nada del viaje en el mapa: ni ruta, ni puntos, ni recorrido hecho. */
+function clearFinishedTripMap() {
+  clearTripRoute();
+  if (ownTraceLine && map) map.removeLayer(ownTraceLine);
+  ownTraceLine = null;
+  ownTracePoints = [];
+  ownTraceTripId = null;
+  followOwnLocation = true;
+  if (marker && map) map.setView(marker.getLatLng(), 15, { animate: false });
+}
+
+/** Cierre del viaje: el importe aparece unos segundos y se va solo. */
+function showTripDone(t) {
+  document.getElementById('tripDone')?.remove();
+  const fare = t.driver_fare ?? t.fare ?? t.original_fare;
+  const km = tripKmApprox(t);
+  const card = document.createElement('div');
+  card.id = 'tripDone';
+  card.className = 'trip-done';
+  card.setAttribute('role', 'status');
+  card.innerHTML = `<div class="trip-done-card"><span class="trip-done-coin" aria-hidden="true"><i>✓</i><i>$</i></span><small>Viaje finalizado</small>${fare != null ? `<strong>${money(fare)}</strong>` : ''}${km != null ? `<span>${String(km).replace('.', ',')} km</span>` : ''}</div>`;
+  const close = () => {
+    card.classList.add('is-leaving');
+    setTimeout(() => card.remove(), 380);
+  };
+  card.onclick = close;
+  setTimeout(close, 4500);
+  document.body.appendChild(card);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1250,8 +1262,6 @@ function placeStreetStart() {
   const style = getComputedStyle(bar);
   const root = document.documentElement.style;
   root.setProperty('--street-start-bottom', `${(parseFloat(style.bottom) || 0) + (parseFloat(style.marginBottom) || 0) + bar.offsetHeight + 10}px`);
-  const start = document.querySelector('.street-start').getBoundingClientRect();
-  root.setProperty('--last-trip-bottom', `${Math.round(window.innerHeight - start.top + 10)}px`);
 }
 window.addEventListener('resize', placeStreetStart);
 
@@ -1372,8 +1382,6 @@ async function startStreetTrip() {
     streetStartRequest = null;
     const [trip] = stampStreetTrips([answer.data]);
     if (!trip || trip.status !== 'in_progress') return;
-    lastCompletedTrip = null;
-    renderLastTripStrip();
     clearTripRoute();
     clearOtherDrivers();
     selected = trip;
@@ -1431,10 +1439,9 @@ function closeStreetTrip(result, offline = false) {
   writeStreet(STREET_TRIP_KEY, null);
   traceQueue.rememberTrip(currentDriverUserId, null);
   activeTripId = null;
-  lastCompletedTrip = { ...result, status: 'completed' };
   trips = trips.filter(t => String(t.id) !== tripId);
   selected = null;
-  renderLastTripStrip();
+  clearFinishedTripMap();
   render();
   showStreetTotal(result, offline);
   if (!DEMO) void loadTrips();
@@ -1493,8 +1500,6 @@ async function cancelStreetTrip() {
 function startStreetDemo() {
   selected = { id: 'DEMO-CALLE', is_street: true, status: 'in_progress', origin: 'Av. Alem 945', meter: { km: 0, price_per_km: 1610, fixed_cost: 2153 } };
   trips = [selected];
-  lastCompletedTrip = null;
-  renderLastTripStrip();
   render();
   clearInterval(streetDemoTimer);
   streetDemoTimer = setInterval(() => {
@@ -1669,7 +1674,7 @@ async function loadTrips() {
     if (selected && isActiveTrip(selected)) clearOtherDrivers();
     else void loadOtherDrivers();
     // Sin viaje activo no debe quedar ninguna ruta de un viaje anterior en el mapa.
-    if (!selected && !lastCompletedTrip && !['assigned', 'arriving', 'in_progress'].includes(String(selected?.status))) clearTripRoute();
+    if (!selected) clearTripRoute();
     if (selected && !['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) clearTripRoute();
     if (selected) {
       void loadTripTrace();
@@ -2523,6 +2528,8 @@ function initMap() {
   ).addTo(map);
   driverMapLabels = L.tileLayer(DRIVER_DARK_LABELS, { maxZoom: 19, pane: 'overlayPane', opacity: darkMap ? 1 : 0 }).addTo(map);
   driverBaseLayer = conductorTileLayer;
+  // Un cuadro del zoom anterior que termina de cargar tarde quedaba encima, borroso.
+  map.on('zoomend', () => setTimeout(() => [driverBaseLayer, driverMapLabels].forEach(layer => layer?._map && layer._pruneTiles?.()), 1200));
   let conductorTileFallbackUsed = false;
   conductorTileLayer.on('tileerror', () => {
     if (conductorTileFallbackUsed || !map || preferences.theme !== 'light') return;
@@ -2630,6 +2637,20 @@ function vehicleIconForStatus(status = operationalStatus) {
   });
 }
 
+/** El auto se desliza hasta la nueva ubicación en lugar de saltar. */
+function glideMarker(target, to) {
+  cancelAnimationFrame(target._glide);
+  const from = target.getLatLng();
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.hypot(from.lat - to[0], from.lng - to[1]) > .01) { target.setLatLng(to); return; }
+  const start = performance.now();
+  const step = now => {
+    const k = Math.min(1, Math.max(0, (now - start) / 900));
+    target.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k]);
+    if (k < 1) target._glide = requestAnimationFrame(step);
+  };
+  target._glide = requestAnimationFrame(step);
+}
+
 function setMapMarker(lat, lng, accuracy = null) {
   updateRouteDeviation(lat, lng, accuracy);
   const pos = [lat, lng];
@@ -2642,7 +2663,7 @@ function setMapMarker(lat, lng, accuracy = null) {
       keyboard: false,
     }).addTo(map);
   } else {
-    marker.setLatLng(pos);
+    glideMarker(marker, pos);
     marker.setIcon(vehicleIcon);
   }
   // El marcador de dirección queda desactivado: el SVG de pasajeros ya incluye la orientación visual.
@@ -2875,11 +2896,6 @@ async function changeOperationalStatus(status) {
     const data = await r.json().catch(() => ({ status }));
     if (!OPERATIONAL_STATUS_LABELS[data.status]) throw Error('invalid-status');
     operationalStatus = data.status;
-    if (operationalStatus === 'available' && lastCompletedTrip) {
-      lastCompletedTrip = null;
-      clearTripRoute();
-    }
-    renderLastTripStrip();
     updateOwnMarkerStyle();
     renderOperationalStatus();
     await requestImmediateGpsSync();

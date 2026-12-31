@@ -207,8 +207,8 @@ html body.trip-active .sheet.active-mode .active-compact-summary, html body.trip
 /* ═══════════════════════════════════════════════════════════════
    Diseño "mapa primero" (como la presentación)
 ═══════════════════════════════════════════════════════════════ */
-@keyframes uiOfferUp { from { transform: translateY(100%) } to { transform: none } }
-@keyframes uiOfferUpCenter { from { transform: translate(-50%, 100%) } to { transform: translate(-50%, 0) } }
+@keyframes uiOfferUp { from { transform: perspective(1200px) translateY(100%) rotateX(-32deg) } to { transform: perspective(1200px) } }
+@keyframes uiOfferUpCenter { from { transform: translate(-50%, 100%) perspective(1200px) rotateX(-32deg) } to { transform: translate(-50%, 0) perspective(1200px) } }
 
 /* Encabezado flotando sobre el mapa: logo y botones en pastillas */
 html body #appView .topbar {
@@ -392,3 +392,19 @@ html body .comms-modal:not(.hidden) { grid-template-columns: minmax(0, 1fr); }
 html body .comms-card { min-width: 0; max-width: 100%; }
 html body #passengerChatModal .comms-form input { min-width: 0; width: 100%; flex: 1 1 0; }
 html body #passengerChatModal .comms-message { overflow-wrap: anywhere; }
+
+/* ── Cierre del viaje: moneda que gira, importe y se va solo ── */
+@keyframes uiDoneIn { from { opacity: 0; transform: perspective(900px) translateY(60px) rotateX(-55deg) } to { opacity: 1; transform: perspective(900px) } }
+@keyframes uiCoin { from { transform: rotateY(-900deg) scale(.3) } to { transform: rotateY(0) scale(1) } }
+html body .trip-done { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; background: rgba(5, 6, 9, .62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: uiFade .3s ease both; }
+html body .trip-done-card { display: grid; justify-items: center; gap: 8px; width: min(340px, 100%); padding: 30px 24px 28px; border: 1px solid var(--line); border-radius: 28px; background: var(--sheet); color: var(--white); box-shadow: 0 40px 90px rgba(0, 0, 0, .5); animation: uiDoneIn .7s var(--ui-ease) both; }
+html body .trip-done-coin { position: relative; width: 84px; height: 84px; margin-bottom: 8px; transform-style: preserve-3d; animation: uiCoin 1.3s var(--ui-ease) .1s both; }
+html body .trip-done-coin i { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #35e094, #17804f); color: #fff; font: 800 42px/1 system-ui, sans-serif; box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .22); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+html body .trip-done-coin i + i { background: linear-gradient(145deg, #ff3d6e, #a8002c); transform: rotateY(180deg); }
+html body .trip-done-card small { font-size: 15px; color: var(--muted); }
+html body .trip-done-card strong { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+html body .trip-done-card > span:last-child:not(.trip-done-coin) { font-size: 16px; }
+html body .trip-done.is-leaving { opacity: 0; transition: opacity .35s ease; }
+html body .trip-done.is-leaving .trip-done-card { transform: perspective(900px) translateY(-40px) rotateX(35deg); transition: transform .35s var(--ui-ease-in); animation: none; }
+html body .street-total { animation: uiFade .3s ease both; }
+html body .street-total-card { animation: uiDoneIn .7s var(--ui-ease) both; }
