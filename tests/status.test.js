@@ -311,7 +311,8 @@ describe('driver operational status synchronization', () => {
     assert.match(styles, /body\.trip-active \.topbar \.header-icon-button \{ display: grid; \}/);
     assert.match(html, /id="settingsButton"/);
     assert.match(html, /id="themeSelect"/);
-    assert.match(source, /El backend rechazó el cambio/);
+    assert.doesNotMatch(source, /El backend rechazó/);
+    assert.match(source, /Otro conductor tomó este viaje antes/);
     assert.match(source, /if \(statusCode === 404\) \{/);
   });
 
