@@ -1,0 +1,110 @@
+/* ═══════════════════════════════════════════════════════════════
+   Livre Conductor · diseño vigente. Se carga último y manda sobre lo anterior.
+   Los cambios visuales nuevos van acá.
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --u-bg: #08090c; --u-card: #101218; --u-card-2: #181b22; --u-line: rgba(255, 255, 255, .08); --u-line-2: rgba(255, 255, 255, .16);
+  --u-text: #f3f4f7; --u-dim: #a2a8b4; --u-faint: #7b8290; --u-red: #e8003d; --u-red-soft: rgba(232, 0, 61, .16); --u-green: #1fbd75;
+  --u-glass: rgba(13, 15, 20, .88); --u-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 14px 34px rgba(0, 0, 0, .42);
+  --u-font: "Inter", system-ui, sans-serif; --u-display: "Archivo", "Inter", system-ui, sans-serif;
+}
+body[data-theme="light"], html[data-theme="light"] {
+  --u-bg: #f3f4f7; --u-card: #fff; --u-card-2: #f3f4f7; --u-line: rgba(15, 20, 30, .1); --u-line-2: rgba(15, 20, 30, .18);
+  --u-text: #12151b; --u-dim: #555d6b; --u-faint: #7d8592; --u-red-soft: rgba(232, 0, 61, .1); --u-glass: rgba(255, 255, 255, .94); --u-shadow: 0 12px 30px rgba(15, 20, 30, .16);
+}
+html body { font-family: var(--u-font); -webkit-font-smoothing: antialiased; }
+
+/* ── Autos en el mapa ───────────────────────────────────────── */
+.lv-car { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; width: 100%; height: 100%; }
+.lv-car::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; border: 2px solid var(--ring); background: radial-gradient(circle, color-mix(in srgb, var(--ring) 42%, transparent), color-mix(in srgb, var(--ring) 10%, transparent) 72%); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+.lv-car img { position: relative; width: auto !important; height: 98% !important; max-width: none !important; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+html body .driver-map-icon, html body .other-driver-icon { background: none !important; border: 0 !important; }
+html body #map { background: #0c0e13; }
+html body:not([data-theme="light"]) #map .leaflet-tile-pane { filter: brightness(.78) contrast(1.22) sepia(.3) hue-rotate(190deg) saturate(1.25); }
+
+/* ── Barra superior ─────────────────────────────────────────── */
+html body #appView#appView .topbar { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body #appView#appView .topbar-logo { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body #appView#appView .topbar-logo-image { height: 44px !important; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+html body #appView#appView .topbar-right { gap: 2px !important; padding: 5px !important; border: 1px solid var(--u-line) !important; border-radius: 19px !important; background: var(--u-glass) !important; box-shadow: var(--u-shadow) !important; }
+html body #appView#appView .topbar .header-icon-button, html body #appView#appView .topbar .btn-logout { display: grid; place-items: center; min-width: 40px; height: 42px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; color: var(--u-text) !important; box-shadow: none !important; }
+html body #appView#appView .topbar .header-icon-button svg { width: 20px; height: 20px; stroke-width: 1.8; }
+html body #appView#appView .topbar .btn-logout { padding: 0 14px !important; background: var(--u-card-2) !important; font: 600 13.5px/1 var(--u-font) !important; }
+html body #appView#appView .topbar button:active { background: var(--u-red-soft) !important; }
+html body #appView#appView .gps-led { width: 9px; height: 9px; margin: 0 7px 0 10px; }
+
+/* ── Controles del mapa ─────────────────────────────────────── */
+html body #appView .leaflet-control-zoom { border: 1px solid var(--u-line) !important; border-radius: 17px !important; overflow: hidden; background: var(--u-glass) !important; box-shadow: var(--u-shadow) !important; }
+html body #appView .leaflet-control-zoom a { background: transparent !important; color: var(--u-text) !important; border-color: var(--u-line) !important; font: 300 22px/42px var(--u-font) !important; }
+html body #appView .leaflet-control-attribution { padding: 0 6px !important; background: transparent !important; color: var(--u-faint) !important; font-size: 8.500px !important; opacity: .8; }
+html body #appView .leaflet-control-attribution a { color: inherit !important; } html body #appView .leaflet-control-attribution svg { display: none !important; }
+html body #appView#appView .comms-fab { border: 1px solid var(--u-line-2) !important; background: var(--u-glass) !important; color: var(--u-text) !important; box-shadow: var(--u-shadow) !important; }
+html body #appView#appView #passengerChatButton { display: grid; place-items: center; width: 54px !important; height: 54px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border-radius: 19px !important; }
+html body #appView#appView #passengerChatButton svg { width: 25px !important; height: 25px !important; }
+html body #appView#appView .comms-fab.livi-fab { border: 0 !important; background: radial-gradient(circle at 35% 25%, #ff3c70, #c00033) !important; box-shadow: 0 0 0 6px rgba(232, 0, 61, .16), 0 14px 30px rgba(0, 0, 0, .42) !important; }
+html body #appView#appView .comms-voice-status { border: 1px solid var(--u-line) !important; background: var(--u-glass) !important; color: var(--u-dim) !important; font: 500 11px/1.2 var(--u-font) !important; }
+
+/* ── Pantalla de espera ─────────────────────────────────────── */
+html body #appView#appView #sheet.empty-state { border-top: 0 !important; }
+html body #appView#appView #sheet.empty-state .operational-panel { padding: 5px !important; border: 1px solid var(--u-line) !important; border-radius: 22px !important; background: var(--u-glass) !important; box-shadow: var(--u-shadow) !important; }
+html body #appView#appView .operational-panel-buttons { gap: 3px !important; }
+html body #appView#appView .operational-panel-buttons .operational-panel-button { display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 7px; min-height: 52px !important; padding: 0 5px !important; border: 1px solid transparent !important; border-radius: 17px !important; background: transparent !important; color: var(--u-dim) !important; font: 550 13px/1.15 var(--u-font) !important; letter-spacing: 0 !important; text-transform: none !important; box-shadow: none !important; transform: none !important; }
+html body #appView#appView .operational-panel-button .operational-dot { display: none !important; }
+html body #appView#appView .operational-panel-buttons .operational-panel-button::before { content: "" !important; display: block !important; flex: none; position: static !important; width: 8px !important; height: 8px !important; border-radius: 50%; background: var(--c) !important; box-shadow: none !important; opacity: .55; }
+html body #appView#appView .operational-panel-button[data-operational-status="available"] { --c: #2de08b; } html body #appView#appView .operational-panel-button[data-operational-status="unavailable"] { --c: #aab1bd; } html body #appView#appView .operational-panel-button[data-operational-status="out_of_service"] { --c: #ff3d69; }
+html body #appView#appView .operational-panel-buttons .operational-panel-button.selected { border-color: color-mix(in srgb, var(--c) 45%, transparent) !important; background: color-mix(in srgb, var(--c) 17%, transparent) !important; color: var(--u-text) !important; font-weight: 650 !important; }
+html body #appView#appView .operational-panel-buttons .operational-panel-button.selected::before { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent) !important; }
+html body #appView#appView #sheet .street-start { display: grid !important; grid-template-columns: 46px 1fr 20px; align-items: center; column-gap: 14px; row-gap: 3px; min-height: 72px; padding: 12px 18px 12px 13px !important; border: 0 !important; border-radius: 22px !important; background: linear-gradient(135deg, #26cf84, #0e9558) !important; color: #fff; text-align: left !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 16px 34px -8px rgba(16, 150, 88, .7) !important; }
+html body #appView#appView #sheet .street-start::before { content: ""; grid-row: 1 / 3; width: 46px; height: 46px; border-radius: 15px; background: rgba(255, 255, 255, .2) var(--ic-car) center / 26px no-repeat; }
+html body #appView#appView #sheet .street-start::after { content: ""; grid-row: 1 / 3; grid-column: 3; width: 20px; height: 20px; background: var(--ic-next) center / contain no-repeat; }
+html body #appView#appView #sheet .street-start strong { grid-column: 2; align-self: end; font: 700 18px/1.1 var(--u-display) !important; letter-spacing: -.01em; }
+html body #appView#appView #sheet .street-start small { grid-column: 2; grid-row: 2; align-self: start; color: #fff !important; opacity: .88; font: 500 13px/1.2 var(--u-font) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #appView#appView #sheet .street-start.armed { background: linear-gradient(135deg, #ffb13d, #d47505) !important; box-shadow: 0 16px 34px -8px rgba(212, 117, 5, .7) !important; }
+
+/* ── Tarjeta del viaje ──────────────────────────────────────── */
+html body #appView#appView #sheet.active-mode, html body #appView#appView #sheet.alert-mode { border: 1px solid var(--u-line) !important; border-bottom: 0 !important; border-radius: 28px 28px 0 0 !important; background: var(--u-card) !important; box-shadow: 0 -20px 50px rgba(0, 0, 0, .45) !important; }
+html body #appView#appView #sheet .btn-primary, html body #appView#appView #sheet .btn-accept { min-height: 56px !important; border: 0 !important; border-radius: 18px !important; background: linear-gradient(180deg, #fb1a54, #d00037) !important; color: #fff !important; font: 700 16.5px/1 var(--u-display) !important; letter-spacing: 0 !important; text-transform: none !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 14px 28px -10px rgba(232, 0, 61, .7) !important; }
+html body #appView#appView #sheet .btn-primary.green { background: linear-gradient(135deg, #26cf84, #0e9558) !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .3) inset, 0 14px 28px -10px rgba(16, 150, 88, .7) !important; }
+html body #appView#appView #sheet .btn-reject { border: 1px solid var(--u-line-2) !important; border-radius: 18px !important; background: var(--u-card-2) !important; color: var(--u-text) !important; font: 600 16px/1 var(--u-font) !important; }
+html body #appView#appView #sheet button:active { transform: scale(.98); }
+html body #appView#appView #sheet .street-meter span { border: 0; border-radius: 18px; background: var(--u-card-2); }
+html body #appView#appView #sheet .street-meter strong { font: 750 28px/1 var(--u-display); letter-spacing: -.03em; }
+
+/* ── Ventanas ───────────────────────────────────────────────── */
+html body .settings-modal, html body .comms-modal { background: rgba(5, 6, 9, .68) !important; }
+html body .settings-modal .settings-card, html body .comms-modal .comms-card { border: 1px solid var(--u-line) !important; border-radius: 28px !important; background: var(--u-card) !important; color: var(--u-text) !important; box-shadow: 0 40px 90px rgba(0, 0, 0, .55) !important; }
+html body .settings-heading h2, html body .comms-heading h2 { color: var(--u-text) !important; font: 750 22px/1.2 var(--u-display) !important; letter-spacing: -.02em !important; }
+html body .settings-heading .settings-close, html body .comms-heading > button { display: grid; place-items: center; width: 42px !important; height: 42px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: var(--u-card-2) !important; color: var(--u-dim) !important; font: 400 22px/1 var(--u-font) !important; }
+html body .settings-card input, html body .comms-card input { min-height: 48px; border: 1px solid var(--u-line) !important; border-radius: 15px !important; background: var(--u-card-2) !important; color: var(--u-text) !important; font-family: var(--u-font) !important; }
+html:not([data-theme="light"]) body:not([data-theme="light"]) input[type="date"] { color-scheme: dark; }
+html body .settings-card label { color: var(--u-dim) !important; font: 500 13px/1.5 var(--u-font) !important; }
+html body .settings-card .settings-preview { min-height: 48px; border: 0 !important; border-radius: 15px !important; background: linear-gradient(180deg, #fb1a54, #d00037) !important; color: #fff !important; font: 600 14.5px/1 var(--u-font) !important; }
+html body .history-item, html body .comms-messages .comms-message { border: 1px solid var(--u-line) !important; border-radius: 18px !important; background: var(--u-card-2) !important; color: var(--u-text) !important; }
+
+/* ── Ajustes ────────────────────────────────────────────────── */
+html body #settingsModal#settingsModal { --lv-bg: var(--u-bg); --lv-card: var(--u-card); --lv-line: var(--u-line); --lv-text: var(--u-text); --lv-muted: var(--u-faint); }
+html body #settingsModal#settingsModal .lv-set-head { border: 0 !important; background: transparent !important; }
+html body #settingsModal#settingsModal .lv-set-head h2 { font: 750 25px/1.1 var(--u-display) !important; letter-spacing: -.02em !important; }
+html body #settingsModal#settingsModal .lv-set-row, html body #settingsModal#settingsModal .lv-set-card, html body #settingsModal#settingsModal .lv-tone { border-radius: 20px !important; }
+html body #settingsModal#settingsModal .lv-set-row { min-height: 74px; }
+html body #settingsModal#settingsModal .lv-set-row[data-set-go] { position: relative; justify-content: flex-start !important; gap: 15px !important; }
+html body #settingsModal#settingsModal .lv-set-row[data-set-go] b { margin-left: auto; }
+html body #settingsModal#settingsModal .lv-set-row[data-set-go]::before { content: ""; flex: none; width: 44px; height: 44px; background: var(--u-red); -webkit-mask: var(--i) center / 22px no-repeat; mask: var(--i) center / 22px no-repeat; }
+html body #settingsModal#settingsModal .lv-set-row[data-set-go]::after { content: ""; position: absolute; left: 14px; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 14px; background: var(--u-red-soft); }
+.ic { display: inline-block; width: 20px; height: 20px; background: currentColor; vertical-align: middle; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.lv-set-row[data-set-go="sounds"] { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.700 7.700 0 0 1 0 11%22/%3E%3C/svg%3E"); }
+.lv-set-row[data-set-go="voice"] { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.500c.6 4.600 3.300 7.400 8 8-4.700.6-7.400 3.400-8 8-.6-4.600-3.300-7.400-8-8 4.700-.6 7.400-3.400 8-8z%22/%3E%3Cpath d=%22M19 3v4M17 5h4%22/%3E%3C/svg%3E"); }
+.lv-set-row[data-set-go="look"] { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223.500%22 y=%224.500%22 width=%2217%22 height=%2211.500%22 rx=%222.500%22/%3E%3Cpath d=%22M12 16v3.500M8.500 19.500h7%22/%3E%3C/svg%3E"); }
+.lv-set-row[data-set-go="help"] { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%228.500%22/%3E%3Cpath d=%22M9.700 9.500a2.400 2.400 0 1 1 3.500 2.200c-.8.400-1.200 1-1.200 1.800M12 16.500v.1%22/%3E%3C/svg%3E"); }
+:root { --ic-car: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 16.500v-3.200c0-.9.600-1.600 1.400-1.800l1-.3 1.700-3.700A2.500 2.500 0 0 1 10.400 6h3.200a2.500 2.500 0 0 1 2.300 1.500l1.700 3.700 1 .3c.8.200 1.400.900 1.400 1.800v3.200a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z%22/%3E%3Cpath d=%22M6.500 11.200h11M7 14.500h1.500M15.500 14.500H17M6 17.500V19M18 17.500V19%22/%3E%3C/svg%3E"); --ic-next: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m9 5 7 7-7 7%22/%3E%3C/svg%3E"); }
+.ic-pin { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 4.500 3.500 6.500v13L9 17.500l6 2 5.500-2v-13L15 6.500z%22/%3E%3Cpath d=%22M9 4.500v13M15 6.500v13%22/%3E%3C/svg%3E"); }
+.ic-flag { --i: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5.500 21V4M5.500 5c4-2 8 2 13 0v9c-5 2-9-2-13 0%22/%3E%3C/svg%3E"); }
+
+/* ── Ajustes finos ──────────────────────────────────────────── */
+html body #appView#appView #sheet.empty-state .operational-panel { animation: none !important; transform: none !important; }
+html body #appView#appView .operational-panel .operational-panel-buttons { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body #appView#appView .operational-panel-title { display: none !important; }
+html body .btn-login { border-radius: 18px !important; background: linear-gradient(180deg, #fb1a54, #d00037) !important; box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 14px 28px -10px rgba(232, 0, 61, .7) !important; }
+html body #appView#appView #sheet.alert-mode .passenger-card { border: 1px solid var(--u-line) !important; background: var(--u-card-2) !important; }
+html body .lv-car img { height: 98% !important; }
+@media (max-width: 760px) and (max-height: 720px) { html body #appView#appView .leaflet-control-zoom { transform: translateY(-74px); } }

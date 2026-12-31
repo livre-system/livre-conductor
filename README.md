@@ -69,3 +69,7 @@ Rama desde `main` → pull request → merge. Railway publica solo al mergear a 
 - Pasajeros con el primer nombre solamente.
 - Livi saluda "Hola {nombre}, ¿qué problema estás teniendo?" y responde corto.
 - El chofer ve el mismo precio que el pasajero, sin descuentos.
+
+## Diseño
+
+El diseño vigente está en `css/livre-ui.css`, que se carga último. Los cambios visuales van ahí. El auto del mapa sale de `LivreScene.mapCar` (`assets/livre-scene.js`), con el color real del vehículo.
