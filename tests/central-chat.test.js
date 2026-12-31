@@ -30,3 +30,8 @@ test('Livi tiene en la app cada herramienta nueva y no mueve el viaje sin confir
   assert.match(chat, /if \(confirmed !== true\) return liviFail/);
   assert.match(app, /\.\.\.liviDriverTools/);
 });
+
+test('una consulta vieja no devuelve el viaje al paso anterior', () => {
+  assert.match(app, /if \(requestVersion !== tripStatusVersion\) return true;/);
+  assert.equal(app.match(/tripStatusVersion \+= 1;/g).length, 2);
+});
