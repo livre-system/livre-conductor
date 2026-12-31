@@ -3472,7 +3472,7 @@ async function loadPassengerMessages() {
     const passengerNoticeText = $('notice')?.textContent || '';
     setTimeout(() => { if (($('notice')?.textContent || '') === passengerNoticeText) clearNotice(); }, 4000);
     if (handieConversation) {
-      try { handieConversation.sendContextualUpdate(`Mensaje nuevo del pasajero: ${newPassengerItems.map(item => item.body).join(' / ')}. Leéselo al conductor.`); } catch (_) {}
+      try { handieConversation.sendContextualUpdate(`Mensaje nuevo del pasajero: ${newPassengerItems.map(item => item.body).join(' / ')}. Leéselo al conductor.`, { speak: true }); } catch (_) {}
     } else speakPassengerMessages(newPassengerItems);
     addDriverNotification('Nuevo mensaje del pasajero', newPassengerItems.length === 1 ? 'Recibiste un mensaje nuevo.' : `Recibiste ${newPassengerItems.length} mensajes nuevos.`);
     void playMessageNotification();
@@ -3713,11 +3713,6 @@ async function startHandieConversation() {
     setHandieState(false, 'Conectando con Livi…');
     const sessionId = await ensureHandieSession();
     if (DEMO) { setHandieState(true, 'Livi activa (demo)'); return; }
-    const tokenResponse = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-token`, { headers: h() });
-    const token = await tokenResponse.json();
-    if (!tokenResponse.ok || !token.signed_url) throw Error(token.detail || 'No se pudo iniciar la voz');
-    const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.33.0/+esm');
-    // WebRTC: audio de llamada real (en Android el websocket se escuchaba desafinado al arrancar).
     const handieOptions = {
       onConnect: () => {
         if (handieSessionId === sessionId) {
@@ -3734,7 +3729,6 @@ async function startHandieConversation() {
           }, 800);
         }
       },
-      dynamicVariables: { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') },
       clientTools: {
         get_current_trip: async () => {
           const trip = handieOpenTrip();
@@ -3822,6 +3816,25 @@ async function startHandieConversation() {
         }, 1200);
       },
     };
+    // Primero la voz de OpenAI; si está apagada o falla, la de ElevenLabs.
+    const { tryLive } = await import('./livi-live.js?v=1');
+    const live = await tryLive({
+      url: `${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-live`, headers: h(),
+      body: { speed: String(preferences.voiceSpeed || '1') }, ...handieOptions,
+    });
+    if (live) {
+      // Si el chofer la cerró mientras conectaba, no queda abierta.
+      if (handieSessionId !== sessionId || handieUserClosing) { await live.endSession(); return; }
+      handieConversation = live;
+      setHandieState(true, 'Livi activa');
+      return;
+    }
+    const tokenResponse = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/voice-token`, { headers: h() });
+    const token = await tokenResponse.json();
+    if (!tokenResponse.ok || !token.signed_url) throw Error(token.detail || 'No se pudo iniciar la voz');
+    const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.33.0/+esm');
+    // WebRTC: audio de llamada real (en Android el websocket se escuchaba desafinado al arrancar).
+    handieOptions.dynamicVariables = { ...(token.dynamic_variables || {}), livi_voice_speed: String(preferences.voiceSpeed || '1') };
     try {
       handieConversation = await Conversation.startSession(token.conversation_token
         ? { conversationToken: token.conversation_token, connectionType: 'webrtc', ...handieOptions }
