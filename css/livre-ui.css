@@ -108,3 +108,19 @@ html body .btn-login { border-radius: 18px !important; background: linear-gradie
 html body #appView#appView #sheet.alert-mode .passenger-card { border: 1px solid var(--u-line) !important; background: var(--u-card-2) !important; }
 html body .lv-car img { height: 98% !important; }
 @media (max-width: 760px) and (max-height: 720px) { html body #appView#appView .leaflet-control-zoom { transform: translateY(-74px); } }
+
+/* ── Mensajes: pasajero y central ───────────────────────────── */
+.chat-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 17px; background: var(--u-card-2); }
+html body .chat-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 13px; background: none; color: var(--u-dim); font: 600 15px/1 var(--u-font); }
+html body .chat-tabs button[aria-selected="true"] { background: var(--u-card); color: var(--u-text); box-shadow: 0 1px 0 var(--u-line) inset, 0 6px 16px rgba(0, 0, 0, .18); }
+.chat-tabs b { min-width: 21px; padding: 4px 6px; border-radius: 99px; background: var(--u-red); color: #fff; font: 700 12px/1 var(--u-font); }
+.chat-tabs b[hidden], html body .comms-messages[hidden], html body .comms-form[hidden] { display: none !important; }
+.central-popup { position: fixed; z-index: 90; top: calc(env(safe-area-inset-top) + 82px); left: 50%; width: min(420px, calc(100% - 28px)); box-sizing: border-box; padding: 18px; border: 1px solid var(--u-line-2); border-radius: 24px; background: var(--u-card); color: var(--u-text); box-shadow: 0 30px 70px rgba(0, 0, 0, .55); transform: translateX(-50%); animation: central-in .32s cubic-bezier(.2, .9, .3, 1.1); }
+.central-popup strong { display: flex; align-items: center; gap: 9px; font: 700 16px/1.2 var(--u-display); }
+.central-popup strong::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--u-red); box-shadow: 0 0 0 5px var(--u-red-soft); }
+.central-popup p { max-height: 30vh; margin: 12px 0 16px; overflow: auto; font: 500 17px/1.45 var(--u-font); overflow-wrap: anywhere; }
+.central-popup div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.central-popup button { min-height: 50px; border: 1px solid var(--u-line-2); border-radius: 16px; background: var(--u-card-2); color: var(--u-text); font: 600 15.5px/1 var(--u-font); }
+.central-popup button[data-reply] { border: 0; background: linear-gradient(180deg, #fb1a54, #d00037); color: #fff; }
+@keyframes central-in { from { opacity: 0; transform: translate(-50%, -18px); } }
+@media (prefers-reduced-motion: reduce) { .central-popup { animation: none; } }
