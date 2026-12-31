@@ -2042,9 +2042,6 @@ body[data-theme="light"] .topbar button:not(.btn-logout):not(#logoutButton) { ba
 .sheet.alert-mode h2, .sheet.alert-mode .alert-title { margin-top: 4px; }
 
 /* Último viaje finalizado: se muestra sobre el mapa hasta que el conductor vuelva a Disponible */
-.last-trip-strip { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 500; background: var(--panel-bg, #101820); color: var(--panel-fg, #fff); border-radius: 12px; padding: 10px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.35); display: grid; gap: 4px; }
-.last-trip-strip.hidden { display: none; }
-.last-trip-strip span, .last-trip-strip small { display: block; opacity: .85; }
 .trip-history-row { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .trip-detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
 .trip-detail-list dt { font-weight: 700; opacity: .8; }
@@ -2379,5 +2376,4 @@ body.trip-active .sheet.active-mode .primary-actions > button { height: 48px !im
 .street-status i { width: 10px; height: 10px; border-radius: 50%; background: #2de08b; }
 .street-trip .street-meter { margin: 0; }
 .street-trip .street-cancel { margin: 0; }
-body:has(.sheet.empty-state .street-start) .last-trip-strip { right: 0; bottom: var(--last-trip-bottom, 160px); left: 0; width: min(460px, calc(100vw - 24px)); margin: 0 auto; }
 .street-tag { display: block; width: max-content; margin: 0 0 4px; padding: 2px 8px; border-radius: 999px; background: #1f9d63; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; justify-self: start; }
