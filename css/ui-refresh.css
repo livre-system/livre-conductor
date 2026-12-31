@@ -408,3 +408,31 @@ html body .trip-done.is-leaving { opacity: 0; transition: opacity .35s ease; }
 html body .trip-done.is-leaving .trip-done-card { transform: perspective(900px) translateY(-40px) rotateX(35deg); transition: transform .35s var(--ui-ease-in); animation: none; }
 html body .street-total { animation: uiFade .3s ease both; }
 html body .street-total-card { animation: uiDoneIn .7s var(--ui-ease) both; }
+
+/* Escena 3D: lienzo o video de respaldo */
+html body .livre-3d-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Equipos sin aceleración gráfica: sin desenfoques ni sombras animadas, que son lo que más traba */
+html.livre-lite body *, html.livre-lite body *::before, html.livre-lite body *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+.scene-backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+.scene-backdrop.is-ready { opacity: .8; }
+.scene-backdrop canvas, .offer-scene canvas { display: block; width: 100% !important; height: 100% !important; }
+.scene-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(10, 11, 13, .1), rgba(10, 11, 13, .55)); }
+html body #loginView { position: relative; overflow-x: hidden; }
+html body #loginView .login-wrap { position: relative; z-index: 1; background: rgba(14, 15, 19, .72) !important; -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 40px 90px rgba(0, 0, 0, .55) !important; animation: uiDoneIn .9s var(--ui-ease) both; }
+html.livre-lite body #loginView .login-wrap { background: rgba(14, 15, 19, .92) !important; }
+
+/* El auto llega y se apoya sobre la tarjeta del viaje nuevo */
+@keyframes uiCarIn { from { opacity: 0; transform: translateX(-60%) } to { opacity: 1; transform: none } }
+html body .offer-scene { position: absolute; left: 0; right: 0; bottom: 60%; width: min(440px, 100%); height: 170px; margin: 0 auto; z-index: 61; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
+html body .offer-scene.is-ready { opacity: 1; animation: uiCarIn .8s var(--ui-ease) .15s both; }
+html body .offer-scene.no-room, html body:not(:has(.sheet.alert-mode)) .offer-scene { opacity: 0; animation: none; }
+html body .offer-scene .livre-3d-video { object-fit: contain; }
+
+/* En el celular la tarjeta va abajo y el auto arriba; en la compu, la tarjeta al costado */
+@media (max-width: 700px) and (min-height: 640px) {
+  html body #loginView { align-items: flex-end; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  html body #login3d { bottom: 38%; }
+  html body #login3d::after { background: linear-gradient(transparent 60%, #0a0b0d); }
+}
+@media (min-width: 1000px) { html body #loginView { justify-content: flex-end; padding-right: 11vw; } }

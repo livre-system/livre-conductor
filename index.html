@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@62..125,500..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/livre-tokens.css">
-  <link rel="stylesheet" href="css/styles.css?v=conductor-20261231-v51">
-  <link rel="stylesheet" href="css/ui-refresh.css?v=3d1">
+  <link rel="stylesheet" href="css/styles.css?v=conductor-20261231-v52">
+  <link rel="stylesheet" href="css/ui-refresh.css?v=3d2">
   <link rel="stylesheet" href="css/lv-settings.css?v=1">
   <script>
     // Con mala señal la imagen puede cortarse: se reintenta sola en vez de quedar rota.
@@ -31,6 +31,7 @@
 
 <!-- ══════════════════════════════ LOGIN ══════════════════════════════ -->
 <section id="loginView">
+  <div id="login3d" class="scene-backdrop" aria-hidden="true"></div>
   <div class="login-wrap">
 
     <div class="login-logo">
@@ -84,6 +85,8 @@
 
   <!-- Mapa full-screen -->
   <div id="map"></div>
+
+  <div id="offer3d" class="offer-scene" aria-hidden="true"></div>
 
   <!-- Sheet flotante -->
   <div id="sheet" class="sheet empty-state">
@@ -221,9 +224,11 @@
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/livre-sound.js?v=2" data-base="assets/audio/"></script>
-  <script src="js/trace-queue.js?v=conductor-20261231-v51"></script>
-  <script src="js/street-trip.js?v=conductor-20261231-v51"></script>
-  <script src="js/demo-gps.js?v=conductor-20261231-v51"></script>
-  <script src="js/app.js?v=conductor-20261231-v51"></script>
+  <script src="js/trace-queue.js?v=conductor-20261231-v52"></script>
+  <script src="js/street-trip.js?v=conductor-20261231-v52"></script>
+  <script src="js/demo-gps.js?v=conductor-20261231-v52"></script>
+  <script src="assets/livre-scene.js?v=1"></script>
+  <script src="js/app.js?v=conductor-20261231-v52"></script>
+  <script src="js/scenes.js?v=conductor-20261231-v52"></script>
 </body>
 </html>
