@@ -3453,16 +3453,16 @@ async function loadPassengerMessages() {
   }
   const passengerItems = items.filter(item => item.sender_role === 'passenger');
   const firstLoadForTrip = !passengerMessageInitialized;
-  const newPassengerItems = passengerItems.filter(item => !seenPassengerMessageIds.has(String(item.id)));
-  const newPassengerMessage = !firstLoadForTrip && newPassengerItems.length > 0;
+  // Al abrir el viaje, un mensaje sin leer recién mandado también se avisa: el pasajero suele escribir apenas le toman el viaje.
+  const justSent = item => !(Date.now() - Date.parse(item.created_at) > 120000);
+  const newPassengerItems = passengerItems.filter(item => !seenPassengerMessageIds.has(String(item.id))
+    && (!firstLoadForTrip || (!acknowledgedPassengerMessageIds.has(String(item.id)) && justSent(item))));
+  const newPassengerMessage = newPassengerItems.length > 0;
   passengerItems.forEach(item => seenPassengerMessageIds.add(String(item.id)));
   passengerMessageCount = passengerItems.length;
-  if (firstLoadForTrip) {
-    acknowledgePassengerMessages(tripId, passengerItems.map(item => String(item.id)));
-    passengerUnreadMessageCount = 0;
-  } else {
-    passengerUnreadMessageCount = passengerItems.filter(item => !acknowledgedPassengerMessageIds.has(String(item.id))).length;
-  }
+  // Con el chat abierto a la vista, lo que llega ya está leído.
+  if (!$('passengerChatModal')?.classList.contains('hidden')) acknowledgePassengerMessages(tripId, passengerItems.map(item => String(item.id)));
+  passengerUnreadMessageCount = passengerItems.filter(item => !acknowledgedPassengerMessageIds.has(String(item.id))).length;
   updatePassengerMessageBadge();
   passengerMessageInitialized = true;
   renderCommsMessages('passengerMessages', items);
