@@ -1,8 +1,8 @@
 // La APK usa este frontend remoto. Network-first permite publicar cambios
 // sin reinstalar la APK; el cache queda sólo como fallback sin conexión.
-const CACHE_NAME = 'livre-conductor-shell-v117';
+const CACHE_NAME = 'livre-conductor-shell-v118';
 const LOGO = '/assets/logo_livre_480.png';
-const SHELL = ['/', '/index.html', '/css/styles.css', '/css/ui-refresh.css', '/js/trace-queue.js', '/js/street-trip.js', '/js/demo-gps.js', '/js/app.js', '/js/livi-live.js', LOGO];
+const SHELL = ['/', '/index.html', '/css/styles.css', '/css/ui-refresh.css', '/js/trace-queue.js', '/js/street-trip.js', '/js/demo-gps.js', '/js/app.js', '/js/scenes.js', '/assets/livre-scene.js', '/js/livi-live.js', LOGO];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
