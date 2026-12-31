@@ -1588,6 +1588,7 @@ async function loadTrips() {
   diagLog('trips_start');
   const requestEpoch = authEpoch;
   const requestToken = token;
+  const requestVersion = tripStatusVersion;
   tripsRequestInFlight = true;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 4500);
@@ -1615,6 +1616,8 @@ async function loadTrips() {
     if (requestEpoch !== authEpoch || requestToken !== token) return false;
     // Está iniciando o cerrando un viaje de la calle: esta foto puede ser anterior a ese cambio.
     if (streetClosingId || streetStartRequest?.sending) return true;
+    // Se pidió antes de que el conductor cambiara el viaje: mostraría el paso anterior. La próxima consulta trae el actual.
+    if (requestVersion !== tripStatusVersion) return true;
     const nextTrips = stampStreetTrips(receivedTrips);
     const operationalTrips = operationalTripsOnly(nextTrips);
     receivedCount = operationalTrips.length;
@@ -1726,6 +1729,7 @@ async function loadTrips() {
 }
 
 /** Cambia el estado de un viaje */
+let tripStatusVersion = 0;
 async function changeStatus(status, tripId = selected?.id) {
   // ── DEMO ────────────────────────────────────────────────────
   if (DEMO) {
@@ -1736,6 +1740,7 @@ async function changeStatus(status, tripId = selected?.id) {
   if (tripId == null) return false;
   const normalizedTripId = String(tripId);
   lastDriverStatusRequest = { tripId: normalizedTripId, status, at: Date.now() };
+  tripStatusVersion += 1;
   try {
     const r = await fetch(`${API}/mobility/driver/trips/${encodeURIComponent(normalizedTripId)}/status`, {
       method: 'POST',
@@ -1743,6 +1748,7 @@ async function changeStatus(status, tripId = selected?.id) {
       body: JSON.stringify({ status }),
     });
     const statusCode = r.status;
+    tripStatusVersion += 1;
     if (!r.ok) {
       const errorBody = await r.json().catch(() => null);
       const detail = typeof errorBody?.detail === 'string' ? errorBody.detail : `HTTP ${statusCode}`;
