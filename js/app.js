@@ -770,7 +770,7 @@ function stopsRowsHtml(t) {
   if (!stops || !stops.length) return '';
   return stops.map((st) => `
         <div class="trip-row">
-          <span class="trip-row-icon">🛑</span>
+          <span class="trip-row-icon"><i class="ic ic-pin"></i></span>
           <div class="trip-row-text">
             <small>Parada ${esc(String(st.position))}</small>
             ${esc(shortAddress(st.address))}
@@ -1013,7 +1013,7 @@ function render() {
 
       <div class="trip-summary">
         <div class="trip-row">
-          <span class="trip-row-icon">📍</span>
+          <span class="trip-row-icon"><i class="ic ic-pin"></i></span>
           <div class="trip-row-text">
             <small>Origen</small>
             ${esc(shortAddress(t.origin))}
@@ -1021,7 +1021,7 @@ function render() {
         </div>
         ${stopsRowsHtml(t)}
         <div class="trip-row">
-          <span class="trip-row-icon">🏁</span>
+          <span class="trip-row-icon"><i class="ic ic-flag"></i></span>
           <div class="trip-row-text">
             <small>Destino final</small>
             ${esc(shortAddress(t.destination))}
@@ -2449,10 +2449,8 @@ async function loadTripRoute(phase) {
     routeDeviation = { level: 'unknown', distanceM: null, consecutive: 0 };
     renderRouteGuidance();
     map.invalidateSize({ pan: false });
-      const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#e8003d" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
-    const svgOrigin = '<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="17" fill="#e8003d" stroke="#fff" stroke-width="3"/><circle cx="19" cy="19" r="6" fill="#fff"/><circle cx="19" cy="19" r="3" fill="#e8003d"/></svg>';
-    const svgDest = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46"><path d="M18 0C8.06 0 0 8.06 0 18c0 12.44 18 28 18 28S36 30.44 36 18C36 8.06 27.94 0 18 0z" fill="#e8003d" stroke="#fff" stroke-width="3"/><circle cx="18" cy="18" r="8" fill="#fff"/><circle cx="18" cy="18" r="4" fill="#e8003d"/></svg>';
-    const taxiIcon = L.divIcon({ html: passengerCarSvg, className: 'passenger-car-icon', iconSize: [44, 44], iconAnchor: [22, 22] });
+    const svgOrigin = LivreScene.START;
+    const svgDest = LivreScene.END;
       const existingEndpointMarkers = map._livreRouteEndpointMarkers || [];
       existingEndpointMarkers.forEach(layer => layer.remove());
       map._livreRouteEndpointMarkers = [];
@@ -2623,17 +2621,15 @@ function vehicleColorForStatus(status) {
   return '#e8003d';
 }
 
-function passengerCarSvgForStatus(status = operationalStatus) {
-  const color = vehicleColorForStatus(status);
-  return passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
-}
+let ownHeading = 42;
+let ownCarColor = '';
 
 function vehicleIconForStatus(status = operationalStatus) {
   return L.divIcon({
     className: 'passenger-car-icon',
-    html: passengerCarSvgForStatus(status),
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
+    html: LivreScene.mapCar({ color: ownCarColor, heading: ownHeading, ring: vehicleColorForStatus(status) }),
+    iconSize: [56, 56],
+    iconAnchor: [28, 28],
   });
 }
 
@@ -2654,7 +2650,8 @@ function glideMarker(target, to) {
 function setMapMarker(lat, lng, accuracy = null) {
   updateRouteDeviation(lat, lng, accuracy);
   const pos = [lat, lng];
-  const heading = lastMapPosition ? driverHeading(lastMapPosition, pos) : 0;
+  // Sólo gira si se movió de verdad: el GPS quieto tiembla unos metros.
+  if (lastMapPosition && Math.hypot(pos[0] - lastMapPosition[0], pos[1] - lastMapPosition[1]) > 0.00005) ownHeading = driverHeading(lastMapPosition, pos);
   lastMapPosition = pos;
   const vehicleIcon = vehicleIconForStatus();
   if (!marker) {
@@ -2666,12 +2663,9 @@ function setMapMarker(lat, lng, accuracy = null) {
     glideMarker(marker, pos);
     marker.setIcon(vehicleIcon);
   }
-  // El marcador de dirección queda desactivado: el SVG de pasajeros ya incluye la orientación visual.
   directionMarker = null;
   if (followOwnLocation) map.setView(pos, Math.max(map.getZoom(), 15));
 }
-
-const passengerCarSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#101820" stroke="#fff" stroke-width="2.5"/><g transform="translate(22,22) rotate(0)"><path d="M0,-12 L-7,4 L-5,4 L-5,8 L5,8 L5,4 L7,4 Z" fill="#fff" opacity="0.95"/><rect x="-7" y="-13" width="14" height="5" rx="2" fill="#e8003d" opacity="0.9"/><rect x="-5" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="1" y="4" width="4" height="3" rx="1" fill="#555"/><rect x="-6" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/><rect x="1" y="-10" width="5" height="3" rx="1" fill="#101820" opacity="0.6"/></g></svg>';
 function updateOwnMarkerStyle() {
   if (!marker) return;
   marker.setIcon(vehicleIconForStatus());
@@ -2706,17 +2700,22 @@ function driverPopupHtml(driver, current = false) {
     <div><b>Vehículo:</b> ${esc(vehicle.model || 'No informado')}</div><div><b>Patente:</b> ${esc(vehicle.plate || 'No informada')}</div><div><b>Estado operativo:</b> ${esc(driver?.operationalLabel || 'No informado')}</div><div><b>Estado de viaje:</b> ${trip}</div><div><b>GPS:</b> ${gpsLabel}</div><div class="driver-popup-last-seen">${driverLastSeenLabel(driver)}</div></div></div>`;
 }
 
+const otherHeadings = new Map();
 function otherDriverIcon(driver = {}) {
   const status = String(driver.operationalStatus ?? driver.operational_status ?? '').toLowerCase();
   // Azul = en viaje, igual que en el mapa del panel.
   const color = driver.tripStatus ? '#2563eb' : vehicleColorForStatus(status || 'available');
-  const svg = passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
+  const id = String(driver.driver_user_id ?? driver.driverUserId ?? '');
+  const at = [Number(driver.latitude), Number(driver.longitude)], before = otherHeadings.get(id);
+  const moved = before && Math.hypot(at[0] - before.at[0], at[1] - before.at[1]) > 0.00005;
+  const heading = moved ? driverHeading(before.at, at) : before?.heading ?? 42;
+  if (!before || moved) otherHeadings.set(id, { at, heading });
   return L.divIcon({
     className: 'passenger-car-icon other-driver-car-icon',
-    html: svg,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    popupAnchor: [0, -19],
+    html: LivreScene.mapCar({ color: driver.vehicle?.color, heading, ring: color }),
+    iconSize: [50, 50],
+    iconAnchor: [25, 25],
+    popupAnchor: [0, -22],
   });
 }
 
@@ -2752,6 +2751,7 @@ async function loadOtherDrivers() {
     const ownId = String(currentDriverUserId || tokenUserId());
     const ownDriver = drivers.find(driver => String(driver.driver_user_id) === ownId);
     if (ownDriver) {
+      ownCarColor = ownDriver.vehicle?.color || '';
       const ownLat = Number(ownDriver.latitude);
       const ownLng = Number(ownDriver.longitude);
       if (Number.isFinite(ownLat) && Number.isFinite(ownLng)) {
@@ -2768,7 +2768,6 @@ async function loadOtherDrivers() {
       }
     }
     if (!otherDriversVisible()) return true;
-    const icon = otherDriverIcon();
     drivers.forEach(driver => {
       if (String(driver.driver_user_id) === ownId) return;
       const lat = Number(driver.latitude);
@@ -3989,10 +3988,10 @@ if (token) openApp();
 
 /* ── Recorrido guiado de primer ingreso (flechas sobre cada botón) ── */
 const TOUR_STEPS = [
-  { target: '#settingsButton', text: '⚙ Ajustes: acá cambiás el tono y el tema, y podés volver a ver este recorrido.' },
-  { target: '#tripsHistoryButton', text: '📋 Mis viajes: acá ves los viajes que hiciste.' },
+  { target: '#settingsButton', text: 'Ajustes: acá cambiás el tono y el tema, y podés volver a ver este recorrido.' },
+  { target: '#tripsHistoryButton', text: 'Mis viajes: acá ves los viajes que hiciste.' },
   { target: '#handieButton', text: 'Livi: tocá este botón y hablale. Te ayuda por voz.' },
-  { target: '.operational-panel', text: 'Estado del conductor: tocá 🟢 Disponible para empezar a recibir viajes. Si no vas a trabajar, tocá ⚪ No disponible.' },
+  { target: '.operational-panel', text: 'Estado del conductor: tocá Disponible para empezar a recibir viajes. Si no vas a trabajar, tocá No disponible.' },
   { target: '#sheet', text: 'Cuando entra un viaje, tocá Aceptar viaje. Después seguí la ruta, tocá Llegué al llegar, Iniciar viaje con el pasajero y Finalizar viaje al terminar.' },
 ];
 let tourIndex = 0;
