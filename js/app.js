@@ -2678,7 +2678,8 @@ function driverPopupHtml(driver, current = false) {
 
 function otherDriverIcon(driver = {}) {
   const status = String(driver.operationalStatus ?? driver.operational_status ?? '').toLowerCase();
-  const color = vehicleColorForStatus(status || 'available');
+  // Azul = en viaje, igual que en el mapa del panel.
+  const color = driver.tripStatus ? '#2563eb' : vehicleColorForStatus(status || 'available');
   const svg = passengerCarSvg.replace(/fill="#e8003d"/g, `fill="${color}"`);
   return L.divIcon({
     className: 'passenger-car-icon other-driver-car-icon',
