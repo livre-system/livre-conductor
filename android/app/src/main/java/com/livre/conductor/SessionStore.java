@@ -82,6 +82,19 @@ public final class SessionStore {
         return created;
     }
 
+    public static boolean isDarkTheme(Context context) { return preferences(context).getBoolean("theme_dark", true); }
+
+    public static void setDarkTheme(Context context, boolean dark) {
+        preferences(context).edit().putBoolean("theme_dark", dark).apply();
+    }
+
+    /** Número del último mensaje de la central que ya se le avisó al chofer. */
+    public static synchronized long centralSeen(Context context) { return preferences(context).getLong("central_seen", 0L); }
+
+    public static synchronized void setCentralSeen(Context context, long id) {
+        if (id > centralSeen(context)) preferences(context).edit().putLong("central_seen", id).apply();
+    }
+
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }

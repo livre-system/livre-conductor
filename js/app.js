@@ -547,6 +547,7 @@ function loadPreferences() {
   document.body.dataset.theme = preferences.theme;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = preferences.theme === 'light' ? '#f7f8fa' : '#07080a';
+  try { window.AndroidGps?.setTheme?.(preferences.theme === 'light' ? 'light' : 'dark'); } catch (_) {}
   if ($('themeSelect')) $('themeSelect').value = preferences.theme;
   applyDriverMapTheme();
   if ($('arrivalTone')) $('arrivalTone').value = preferences.tone;
@@ -3047,6 +3048,13 @@ function onNativeTripNotification(tripId) {
   return false;
 }
 
+// Tocó la notificación "Mensaje de la central" de la APK.
+window.onNativeCentralNotification = () => {
+  if (!token) return false;
+  centralChat.open('central');
+  return true;
+};
+
 function applyNativeTrip(tripId) {
   const found = trips.find(t => String(t.id) === String(tripId));
   if (!found) return false;
@@ -3975,6 +3983,7 @@ document.addEventListener('dblclick', e => {
 
 document.addEventListener('visibilitychange', () => {
   setNativeAppVisible(document.visibilityState === 'visible');
+  centralChat.announceMissed();
   if (document.visibilityState === 'visible') {
     restartGpsAfterBackground();
     startTripsPolling();

@@ -1,0 +1,11 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/livre_brand</item>
+        <item name="android:windowBackground">@color/livre_background</item>
+        <item name="android:statusBarColor">@color/livre_background</item>
+        <item name="android:navigationBarColor">@color/livre_background</item>
+        <item name="android:windowSplashScreenBackground">@color/livre_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+</resources>

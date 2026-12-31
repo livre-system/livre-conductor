@@ -1,7 +1,7 @@
 /* Carga la escena 3D sólo cuando hace falta, y arma los autos de los mapas. Es el mismo archivo en pasajeros, conductor y panel.
    LivreScene.load() · LivreScene.follow(contenedor, dueño, etapa, opciones): la escena existe mientras el dueño está a la vista. */
 (function () {
-  const source = new URL('livre-3d.js?v=3', document.currentScript.src).href;
+  const source = new URL('livre-3d.js?v=4', document.currentScript.src).href;
   let loading = null;
   const load = () => (loading ||= import(source).catch(() => { loading = null; return null; }));
 

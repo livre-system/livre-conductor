@@ -251,7 +251,16 @@ Railway es la única plataforma de despliegue activa para todos los servicios y 
 ## Recorrido sin internet
 
 - `js/trace-queue.js` guarda en el teléfono cada punto GPS del viaje antes de mandarlo y lo borra cuando el servidor lo confirma. Al volver internet se mandan en lotes a `POST /mobility/driver/trips/{id}/trace`. Sobrevive a cerrar y reabrir la app.
-- Pendiente para la próxima APK: hacer lo mismo en `LocationService.java`. Con la app en segundo plano y sin internet, esos puntos todavía se pierden.
+- Con la app en segundo plano hace lo mismo la APK desde la v24 (`TraceStore.java`).
+
+## APK v24: oficial y demo (2026-12-31)
+
+- Del mismo código salen dos apps que pueden convivir en un teléfono: `oficial` (`com.livre.conductor`, "Livre Conductor") y `demo` (`com.livre.conductor.demo`, "Livre Demo"). La dirección de cada una sale del flavor en `android/app/build.gradle`; no escribirla en el código Java.
+- La APK sigue siendo un contenedor de la web: los cambios de `index.html`, `css/` y `js/` llegan solos a las dos.
+- Mensajes de la central con la app detrás: los notifica la APK (canal `livre_central_v1`). `centralAnnounced(id)` evita repetir los que ya avisó la web.
+- `AppShell.java`: pantalla de carga, "Sin conexión" con reintento solo, lugar para las barras y el teclado en Android 15, y tema claro/oscuro (`setTheme`).
+- Los enlaces de teléfono, mapas y otras páginas se abren en su app, no adentro de Livre.
+- El workflow corre las pruebas de `android/app/src/test`, arma y firma las dos, y las abre en un emulador (`tools/smoke_apk.sh`, capturas en el artefacto).
 
 ## Viaje de la calle
 

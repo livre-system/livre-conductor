@@ -45,6 +45,9 @@ const centralChat = {
     try { announced = Number(localStorage.getItem(this.ANNOUNCED_KEY)) || 0; } catch (_) {}
     const pending = received.filter(item => Number(item.id) > announced);
     if (!pending.length) return;
+    // Con la app detrás, la APK muestra la notificación: acá se avisa recién al volver.
+    if (document.visibilityState !== 'visible' && typeof window.AndroidGps?.centralAnnounced === 'function') return;
+    try { window.AndroidGps?.centralAnnounced?.(String(pending[pending.length - 1].id)); } catch (_) {}
     try { localStorage.setItem(this.ANNOUNCED_KEY, String(pending[pending.length - 1].id)); } catch (_) {}
     const text = pending.map(item => item.body).join(' / ');
     void playMessageNotification();
@@ -54,6 +57,13 @@ const centralChat = {
     if (handieConversation) {
       try { handieConversation.sendContextualUpdate(`Mensaje nuevo de la central: ${text}. Decile al conductor que es de la central, leéselo y preguntale si quiere contestar.`, { speak: true }); } catch (_) {}
     } else if (passengerSpeakEnabled() && !passengerRecognition) speak(`Mensaje de la central: ${text}`);
+  },
+
+  /** Al volver a la app: lo que llegó mientras estaba detrás y sigue sin leer. */
+  announceMissed() {
+    if (document.visibilityState !== 'visible') return;
+    const missed = this.items.filter(item => item.sender_role === 'central' && !item.read_at);
+    if (missed.length && !this.isOpen('central')) this.announce(missed);
   },
 
   popup(text) {
