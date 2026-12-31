@@ -29,8 +29,13 @@ describe('driver operational status synchronization', () => {
   });
 
   it('loads the production frontend remotely without a bundled copy', () => {
-    assert.match(nativeSource, /WEB_URL\s*=\s*"https:\/\/livre-conductor-production\.up\.railway\.app\/"/);
-    assert.match(nativeSource, /WebSettings\.LOAD_NO_CACHE/);
+    assert.match(nativeSource, /WEB_URL = WEB_ORIGIN \+ "\/"/);
+    const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
+    const [oficial, demo] = gradle.split('        demo {');
+    assert.match(oficial, /"https:\/\/livre-conductor-production\.up\.railway\.app"/);
+    assert.match(demo, /"https:\/\/livre-demo-conductor-production\.up\.railway\.app"/);
+    assert.match(demo, /applicationIdSuffix '\.demo'/);
+    assert.match(nativeSource, /WebSettings\.LOAD_DEFAULT/);
     assert.doesNotMatch(nativeSource, /file:\/\/\/android_asset|assets\/web/);
     assert.strictEqual(fs.existsSync('android/app/src/main/assets/web'), false);
   });

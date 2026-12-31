@@ -26,23 +26,28 @@ import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     public static final String ACTION_LOCATION_STATUS = "com.livre.conductor.LOCATION_STATUS";
     public static final String ACTION_SESSION_INVALIDATED = "com.livre.conductor.SESSION_INVALIDATED";
     private static final String TRIPS_NOTIFICATION_CHANNEL = "livre_trips_v5";
-    private static final String WEB_URL = "https://livre-conductor-production.up.railway.app/";
-    private static final String WEB_ORIGIN = "https://livre-conductor-production.up.railway.app";
+    private static final String WEB_ORIGIN = BuildConfig.WEB_ORIGIN;
+    private static final String WEB_URL = WEB_ORIGIN + "/";
     private static final int LOCATION_REQUEST = 41;
     private static final int BACKGROUND_LOCATION_REQUEST = 42;
     private static final int NOTIFICATION_REQUEST = 43;
     private static final int AUDIO_REQUEST = 44;
     private WebView webView;
+    private AppShell shell;
+    private boolean loadFailed;
+    private boolean pendingCentralChat;
     private boolean backgroundSettingsOpened;
     private boolean notificationWarningShown;
     private boolean permissionDialogShown;
@@ -100,14 +105,18 @@ public class MainActivity extends Activity {
         settings.setGeolocationEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        // The remote Railway frontend is the single source of truth. Do not
-        // let a stale WebView cache turn the APK into a second frontend.
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // La web publicada es la única fuente. El servidor marca todo como no-store
+        // salvo las librerías 3D versionadas: así se bajan una sola vez y no en cada apertura.
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setTextZoom(100);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebViewClient(new ResilientWebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
 
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                boolean trustedOrigin = "https://livre-conductor-production.up.railway.app".equals(origin);
+                boolean trustedOrigin = WEB_ORIGIN.equals(origin.replaceAll("/+$", ""));
                 boolean preciseLocation = Build.VERSION.SDK_INT < 23
                         || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
                 boolean locationEnabled = PermissionGate.locationProviderEnabled(MainActivity.this);
@@ -139,7 +148,9 @@ public class MainActivity extends Activity {
             }
         });
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidGps");
-        setContentView(webView);
+        shell = new AppShell(this, webView, this::reloadWeb);
+        setContentView(shell);
+        shell.applyTheme(this, SessionStore.isDarkTheme(this));
         IntentFilter sessionFilter = new IntentFilter(ACTION_SESSION_INVALIDATED);
         sessionFilter.addAction(ACTION_LOCATION_STATUS);
         sessionFilter.addAction(LocationService.ACTION_TOKEN_REFRESHED);
@@ -164,6 +175,11 @@ public class MainActivity extends Activity {
 
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        if (intent.getBooleanExtra("open_central_chat", false)) {
+            intent.removeExtra("open_central_chat");
+            pendingCentralChat = true;
+            deliverCentralChat();
+        }
         String tripId = intent.getStringExtra("trip_id");
         if (tripId != null && !tripId.isEmpty()) {
             pendingTripId = tripId;
@@ -177,6 +193,20 @@ public class MainActivity extends Activity {
         webView.postDelayed(() -> webView.evaluateJavascript(
                 "window.onNativeTripNotification && window.onNativeTripNotification(" + JSONObject.quote(trip) + ")",
                 value -> { if ("true".equals(value)) pendingTripId = null; }), 350);
+    }
+
+    /** El aviso de la central abre directo su chat; si la web no terminó de cargar, se reintenta al cargar. */
+    private void deliverCentralChat() {
+        if (webView == null || !pendingCentralChat) return;
+        webView.postDelayed(() -> webView.evaluateJavascript(
+                "window.onNativeCentralNotification ? window.onNativeCentralNotification() : false",
+                value -> { if ("true".equals(value)) pendingCentralChat = false; }), 350);
+    }
+
+    private void reloadWeb() {
+        loadFailed = false;
+        shell.showLoading();
+        webView.loadUrl(WEB_URL);
     }
 
     private boolean areTripNotificationsEnabled() {
@@ -388,6 +418,7 @@ public class MainActivity extends Activity {
         warnIfTripNotificationsDisabled();
         reviewPermissionState();
         deliverPendingTrip();
+        deliverCentralChat();
         if (webView != null) {
             webView.evaluateJavascript("window.onNativeAppResume && window.onNativeAppResume()", null);
         }
@@ -415,7 +446,8 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack(); else super.onBackPressed();
+        // Atrás no cierra la app: queda abierta detrás, como cualquier app de viajes.
+        if (webView.canGoBack()) webView.goBack(); else moveTaskToBack(true);
     }
 
     private void clearSession() {
@@ -548,11 +580,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean playSound(String name) {
             final int res;
             final int usage;
-            if ("trip_livre".equals(name)) { res = com.livre.conductor.R.raw.livre_viaje; usage = AudioAttributes.USAGE_ALARM; }
-            else if ("trip_car_horn".equals(name)) { res = com.livre.conductor.R.raw.car_horn; usage = AudioAttributes.USAGE_ALARM; }
-            else if ("trip_bus_horn".equals(name)) { res = com.livre.conductor.R.raw.bus_horn; usage = AudioAttributes.USAGE_ALARM; }
-            else if ("trip_truck_horn".equals(name)) { res = com.livre.conductor.R.raw.truck_horn; usage = AudioAttributes.USAGE_ALARM; }
-            else if ("message".equals(name)) { res = com.livre.conductor.R.raw.livre_mensaje; usage = AudioAttributes.USAGE_NOTIFICATION; }
+            if ("trip_livre".equals(name)) { res = R.raw.livre_viaje; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_car_horn".equals(name)) { res = R.raw.car_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_bus_horn".equals(name)) { res = R.raw.bus_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("trip_truck_horn".equals(name)) { res = R.raw.truck_horn; usage = AudioAttributes.USAGE_ALARM; }
+            else if ("message".equals(name)) { res = R.raw.livre_mensaje; usage = AudioAttributes.USAGE_NOTIFICATION; }
             else return false;
             try {
                 AudioAttributes attributes = new AudioAttributes.Builder()
@@ -575,30 +607,95 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setVoiceActive(boolean active) {
             runOnUiThread(() -> { if (active) startVoiceAudio(); else stopVoiceAudio(); });
         }
-        @JavascriptInterface public void retryWebView() { runOnUiThread(() -> webView.loadUrl(WEB_URL)); }
+        @JavascriptInterface public void retryWebView() { runOnUiThread(() -> reloadWeb()); }
+        /** La web avisa si está en tema claro u oscuro para pintar igual las barras del teléfono. */
+        @JavascriptInterface public void setTheme(String theme) {
+            boolean dark = !"light".equals(theme);
+            SessionStore.setDarkTheme(MainActivity.this, dark);
+            runOnUiThread(() -> shell.applyTheme(MainActivity.this, dark));
+        }
+        /** Último mensaje de la central ya avisado en pantalla: no se repite como notificación. */
+        @JavascriptInterface public void centralAnnounced(String messageId) {
+            try { SessionStore.setCentralSeen(MainActivity.this, Long.parseLong(messageId)); } catch (NumberFormatException ignored) {}
+        }
+        @JavascriptInterface public String getAppVersion() { return BuildConfig.VERSION_NAME; }
     }
 
     private class ResilientWebViewClient extends WebViewClient {
+        /** Sólo la app de Livre se abre acá adentro; teléfono, mapas y otras páginas van a su app. */
+        @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (!request.isForMainFrame()) return false;
+            Uri uri = request.getUrl();
+            if (isOwnPage(uri)) return false;
+            openOutside(uri);
+            return true;
+        }
+        @SuppressWarnings("deprecation")
+        @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            Uri uri = Uri.parse(url);
+            if (isOwnPage(uri)) return false;
+            openOutside(uri);
+            return true;
+        }
         @Override public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
+            if (loadFailed) return;
+            shell.showApp();
             deliverPendingTrip();
+            deliverCentralChat();
         }
         @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
             if (request.isForMainFrame()) showWebError();
         }
         @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
-            if (request.isForMainFrame() && errorResponse.getStatusCode() >= 500) showWebError();
+            if (request.isForMainFrame() && errorResponse.getStatusCode() >= 400) showWebError();
+        }
+        /** Si Android cierra el visor web por falta de memoria, se vuelve a abrir en lugar de caerse la app. */
+        @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            android.util.Log.e("LivreWeb", "El visor web se cerró; se vuelve a abrir");
+            stopVoiceAudio();
+            WebView gone = webView;
+            webView = null;
+            shell.removeView(gone);
+            gone.destroy();
+            recreate();
+            return true;
+        }
+    }
+
+    static boolean isOwnPage(Uri uri) {
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && Uri.parse(WEB_ORIGIN).getHost().equalsIgnoreCase(uri.getHost());
+    }
+
+    private void openOutside(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+        final String action;
+        if ("tel".equals(scheme)) action = Intent.ACTION_DIAL;
+        else if ("https".equals(scheme) || "http".equals(scheme) || "geo".equals(scheme)
+                || "mailto".equals(scheme) || "whatsapp".equals(scheme)) action = Intent.ACTION_VIEW;
+        else return;
+        try {
+            startActivity(new Intent(action, uri));
+        } catch (RuntimeException error) {
+            android.util.Log.w("LivreWeb", "No hay una app para abrir " + scheme);
         }
     }
 
     private void showWebError() {
-        String html = "<html><body style='background:#07080a;color:white;font-family:sans-serif;padding:32px'><h2>Livre no está disponible</h2><p>Revisá la conexión e intentá nuevamente.</p><button onclick=\"AndroidGps.retryWebView()\">Reintentar</button></body></html>";
-        webView.loadDataWithBaseURL(WEB_URL, html, "text/html", "UTF-8", WEB_URL);
+        loadFailed = true;
+        shell.showOffline();
     }
 
     @Override protected void onDestroy() {
         stopVoiceAudio();
+        if (shell != null) shell.release();
         try { unregisterReceiver(sessionReceiver); } catch (IllegalArgumentException ignored) {}
+        if (webView != null) {
+            shell.removeView(webView);
+            webView.destroy();
+            webView = null;
+        }
         super.onDestroy();
     }
 }

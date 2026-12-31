@@ -49,20 +49,51 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon --stacktrace -p android :app:assembleRelease
+        run: gradle --no-daemon --stacktrace -p android :app:assembleOficialRelease :app:assembleDemoRelease
       - name: Verify release identity and signature
         run: |
-          APK=android/app/build/outputs/apk/release/app-release.apk
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.livre.conductor' versionCode='14' versionName='2.4.7-v23'"
-          sha256sum "$APK" | tee "$APK.sha256"
-          cp "$APK" "android/app/build/outputs/apk/release/livre-conductor-v23-${GITHUB_SHA::8}.apk"
-          cp "$APK.sha256" "android/app/build/outputs/apk/release/livre-conductor-v23-${GITHUB_SHA::8}.apk.sha256"
+          mkdir -p dist
+          check() {
+            APK="android/app/build/outputs/apk/$1/release/app-$1-release.apk"
+            test -s "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='$2' versionCode='15' versionName='$3'"
+            cp "$APK" "dist/$4.apk"
+          }
+          check oficial com.livre.conductor 2.5.0-v24 livre-conductor-v24
+          check demo com.livre.conductor.demo 2.5.0-v24-demo livre-demo-v24
+          (cd dist && sha256sum *.apk | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: livre-conductor-v23-${{ github.sha }}
-          path: |
-            android/app/build/outputs/apk/release/livre-conductor-v23-*.apk
-            android/app/build/outputs/apk/release/livre-conductor-v23-*.apk.sha256
+          name: livre-apk-v24-${{ github.sha }}
+          path: dist/
           if-no-files-found: error
+
+  # Instala las dos apps juntas en un Android 15 y comprueba que abren, con y sin internet.
+  smoke:
+    needs: build-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: livre-apk-v24-${{ github.sha }}
+          path: dist
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash tools/smoke_apk.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ github.sha }}
+          path: capturas/

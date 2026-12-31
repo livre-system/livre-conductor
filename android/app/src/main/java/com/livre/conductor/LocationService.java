@@ -64,6 +64,9 @@ public class LocationService extends Service {
     private static final String OLD_TRIP_CHANNEL = "livre_trips_v4";
     // Chofer "No disponible": los viajes le llegan igual, pero sin sonido ni vibración.
     private static final String TRIP_SILENT_CHANNEL = "livre_trips_silent_v1";
+    private static final String CENTRAL_CHANNEL = "livre_central_v1";
+    private static final int CENTRAL_ID = 8;
+    private static final int BRAND_COLOR = 0xFFF70254;
     private static final long STATUS_CACHE_MS = 20000L;
     private volatile String cachedOperationalStatus = null;
     private volatile long cachedOperationalStatusAt = 0L;
@@ -114,6 +117,7 @@ public class LocationService extends Service {
     private long retryNotBefore;
     private long retryDelayMs = 5000L;
     private final ScheduledExecutorService network = Executors.newScheduledThreadPool(1);
+    private int pollCount;
     private final AtomicBoolean pollRunning = new AtomicBoolean(false);
     private ConnectivityManager connectivity;
     private ConnectivityManager.NetworkCallback connectivityCallback;
@@ -320,6 +324,8 @@ public class LocationService extends Service {
     private void sendLocation(Location location) {
         if (location == null) return;
         if (!PermissionGate.canTrack(this)) { stopSelf(); return; }
+        if (BuildConfig.DEMO && farFromDemoCity(location)) return;
+        final long takenAt = System.currentTimeMillis();
         network.execute(() -> {
             // Siempre la sesión vigente: si el token se renovó, se usa el nuevo.
             SessionStore.Session session = SessionStore.read(this);
@@ -343,12 +349,17 @@ public class LocationService extends Service {
                 JSONArray trips = getTrips(currentApi, currentToken);
                 if (trips != null) {
                     activeTripId = findActiveTripId(trips);
+                    TraceStore.rememberTrip(this, activeTripId);
                     if (!appVisible) notifyNewAssignedTrips(trips);
                 }
                 if (activeTripId != null && SessionStore.hasCurrentSession(this, currentToken, currentApi)) {
                     postLocation(currentApi, currentToken, sessionDeviceId(), "/mobility/driver/trips/" + encodePath(activeTripId) + "/location", location);
                 }
+                flushTrace(currentApi, currentToken);
             } catch (RequestFailure e) {
+                // Sin señal con un viaje en curso: el punto se guarda y se manda al volver internet.
+                // Con la app a la vista ya lo guarda la web.
+                if (e.isConnectivity() && !appVisible) TraceStore.add(this, location.getLatitude(), location.getLongitude(), takenAt);
                 android.util.Log.e(TAG, "POST " + "/mobility/driver/location" + " rechazado: " + e.kind);
                 handleRequestFailure(e);
             } catch (Exception error) {
@@ -381,8 +392,11 @@ public class LocationService extends Service {
             JSONArray trips = getTrips(currentApi, currentToken);
             if (trips != null) {
                 android.util.Log.i(TAG, "Trip poll OK count=" + trips.length());
+                TraceStore.rememberTrip(this, findActiveTripId(trips));
                 notifyNewAssignedTrips(trips);
                 resetRetryBackoff();
+                if (pollCount++ % 2 == 0) notifyCentralMessages(currentApi, currentToken);
+                flushTrace(currentApi, currentToken);
             }
         } catch (RequestFailure e) {
             handleRequestFailure(e);
@@ -392,6 +406,79 @@ public class LocationService extends Service {
         } finally {
             pollRunning.set(false);
         }
+    }
+
+    /** La demo está armada en Bahía Blanca: desde otra ciudad se usa el auto de prueba de la web. */
+    private static boolean farFromDemoCity(Location location) {
+        float[] distance = new float[1];
+        Location.distanceBetween(-38.7183, -62.2663, location.getLatitude(), location.getLongitude(), distance);
+        return distance[0] > 60000f;
+    }
+
+    /** Manda los puntos guardados sin señal. Lo que el servidor confirma se borra; el resto queda. */
+    private void flushTrace(String currentApi, String currentToken) throws RequestFailure {
+        TraceStore.Batch batch;
+        while ((batch = TraceStore.next(this, System.currentTimeMillis())) != null) {
+            int status = post(currentApi, currentToken, "/mobility/driver/trips/" + encodePath(batch.tripId) + "/trace", batch.body(sessionDeviceId()));
+            if (status == 401) throw new RequestFailure(RequestFailure.Kind.UNAUTHORIZED);
+            // 404 y 422: el viaje no es de este chofer o el lote no sirve; reintentar no lo arregla.
+            boolean done = (status >= 200 && status < 300) || status == 404 || status == 422;
+            if (!done) return;
+            TraceStore.remove(this, batch);
+            android.util.Log.i(TAG, "Recorrido guardado enviado puntos=" + batch.size() + " HTTP " + status);
+        }
+    }
+
+    /** Mensajes de la central con la app detrás o la pantalla apagada. */
+    private void notifyCentralMessages(String currentApi, String currentToken) {
+        long seen = SessionStore.centralSeen(this);
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(trimApi(currentApi) + "/mobility/driver/central/messages?after=" + seen).openConnection();
+            connection.setConnectTimeout(4500);
+            connection.setReadTimeout(4500);
+            connection.setRequestProperty("Authorization", "Bearer " + currentToken);
+            if (connection.getResponseCode() != 200) return;
+            JSONArray messages = new JSONArray(readBody(connection.getInputStream()));
+            StringBuilder text = new StringBuilder();
+            long last = seen;
+            for (int i = 0; i < messages.length(); i++) {
+                JSONObject message = messages.getJSONObject(i);
+                last = Math.max(last, message.getLong("id"));
+                if (!"central".equals(message.optString("sender_role")) || !message.isNull("read_at")) continue;
+                if (text.length() > 0) text.append('\n');
+                text.append(message.optString("body"));
+            }
+            if (text.length() > 0 && !appVisible) {
+                if (!PermissionGate.notificationsEnabled(this)) return;
+                postCentralNotification(text.toString());
+            }
+            SessionStore.setCentralSeen(this, last);
+        } catch (Exception error) {
+            android.util.Log.w(TAG, "Mensajes de la central: " + error.getClass().getSimpleName());
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void postCentralNotification(String text) {
+        Intent open = new Intent(this, MainActivity.class)
+                .putExtra("open_central_chat", true)
+                .setData(Uri.parse("livre://central"))
+                .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pending = PendingIntent.getActivity(this, CENTRAL_ID, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CENTRAL_CHANNEL) : new Notification.Builder(this);
+        builder.setContentTitle("Mensaje de la central")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(BRAND_COLOR)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.livre_mensaje))
+                .setContentIntent(pending)
+                .setAutoCancel(true);
+        getSystemService(NotificationManager.class).notify(CENTRAL_ID, builder.build());
     }
 
     private void pollImmediately() {
@@ -609,6 +696,23 @@ public class LocationService extends Service {
         return SessionStore.getDeviceId(this);
     }
 
+    private static int post(String currentApi, String currentToken, String path, String body) throws RequestFailure {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(trimApi(currentApi) + path).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Authorization", "Bearer " + currentToken);
+            connection.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream out = connection.getOutputStream()) { out.write(body.getBytes(StandardCharsets.UTF_8)); }
+            return connection.getResponseCode();
+        } catch (Exception e) {
+            throw new RequestFailure(RequestFailure.Kind.OTHER, e);
+        } finally { if (connection != null) connection.disconnect(); }
+    }
+
     private void postLocation(String currentApi, String currentToken, String deviceId, String path, Location location) throws RequestFailure {
         HttpURLConnection connection = null;
         try {
@@ -713,7 +817,10 @@ public class LocationService extends Service {
         String destination = trip.optString("destination", "Destino disponible");
         builder.setContentTitle(silent ? "Nuevo viaje (estás No disponible)" : "Nuevo viaje disponible")
                 .setContentText(origin + " → " + destination)
-                .setSmallIcon(com.livre.conductor.R.drawable.ic_launcher)
+                .setStyle(new Notification.BigTextStyle().bigText("Desde: " + origin + "\nHasta: " + destination))
+                .setColor(BRAND_COLOR)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentIntent(pending)
                 .setAutoCancel(true);
         if (silent) {
@@ -722,7 +829,7 @@ public class LocationService extends Service {
             builder.setCategory(Notification.CATEGORY_CALL)
                     .setPriority(Notification.PRIORITY_HIGH)
                     .setVibrate(new long[]{0, 350, 180, 700})
-                    .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.livre_viaje));
+                    .setSound(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.livre_viaje));
         }
         getSystemService(NotificationManager.class).notify(requestCode, builder.build());
         android.util.Log.i(TAG, "Trip notification posted channel=" + channel);
@@ -764,7 +871,7 @@ public class LocationService extends Service {
         location.setDescription("Mantiene activa la ubicación del conductor");
         manager.createNotificationChannel(location);
         manager.deleteNotificationChannel(OLD_TRIP_CHANNEL);
-        Uri sound = Uri.parse("android.resource://" + getPackageName() + "/" + com.livre.conductor.R.raw.livre_viaje);
+        Uri sound = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.livre_viaje);
         AudioAttributes audio = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         NotificationChannel trips = new NotificationChannel(TRIP_CHANNEL, "Nuevos viajes", NotificationManager.IMPORTANCE_HIGH);
         trips.setDescription("Avisa cuando hay un viaje nuevo asignado");
@@ -777,6 +884,12 @@ public class LocationService extends Service {
         silentTrips.setSound(null, null);
         silentTrips.enableVibration(false);
         manager.createNotificationChannel(silentTrips);
+        NotificationChannel central = new NotificationChannel(CENTRAL_CHANNEL, "Mensajes de la central", NotificationManager.IMPORTANCE_HIGH);
+        central.setDescription("Avisa cuando te escribe la central");
+        central.enableVibration(true);
+        central.setSound(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.livre_mensaje),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        manager.createNotificationChannel(central);
     }
 
     private Notification notification() {
@@ -785,7 +898,7 @@ public class LocationService extends Service {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, LOCATION_CHANNEL) : new Notification.Builder(this);
         boolean enabled = PermissionGate.locationProviderEnabled(this);
         return builder.setContentTitle(enabled ? "Livre: ubicación activa" : "Livre: ubicación apagada")
-                .setContentText(enabled ? "La ubicación se comparte para seguridad, incluso en segundo plano." : "Activá la ubicación del teléfono para seguir recibiendo viajes.").setSmallIcon(com.livre.conductor.R.drawable.ic_launcher).setContentIntent(pending).setOngoing(true).build();
+                .setContentText(enabled ? "La ubicación se comparte para seguridad, incluso en segundo plano." : "Activá la ubicación del teléfono para seguir recibiendo viajes.").setSmallIcon(R.drawable.ic_notification).setColor(BRAND_COLOR).setContentIntent(pending).setOngoing(true).build();
     }
 
     private void clearCredentialsAndStop() {
@@ -809,6 +922,9 @@ public class LocationService extends Service {
     private static class RequestFailure extends Exception {
         enum Kind { UNAUTHORIZED, FORBIDDEN, TIMEOUT, DNS_TLS, SERVER, OTHER }
         final Kind kind;
+
+        /** Falló la conexión (y no un rechazo del servidor). */
+        boolean isConnectivity() { return getCause() != null || kind == Kind.SERVER; }
 
         RequestFailure(Kind kind) {
             this.kind = kind;
