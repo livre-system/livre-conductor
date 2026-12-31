@@ -2,7 +2,6 @@
    Livre Conductor — app.js
    Toda la lógica: auth, viajes, GPS, estados.
    Las llamadas al backend están separadas en una sección clara.
-   Hermes conecta: loadTrips(), changeStatus(), sendLocation().
 ═══════════════════════════════════════════════════════════════ */
 
 /* ── Config ─────────────────────────────────────────────────── */
@@ -268,7 +267,6 @@ const NATIVE_SHELL = typeof window !== 'undefined' && !!window.AndroidGps;
    • No hace ninguna llamada al backend.
    • Simula el flujo completo: assigned → arriving → in_progress → completed.
    • Para desactivarlo: setDemoMode(false) o recargar la página.
-   Hermes no necesita tocar este bloque.
 ══════════════════════════════════════════════════════════════ */
 let DEMO = false;
 
@@ -356,7 +354,13 @@ function showTripNotice(msg) {
   }, 60000);
 }
 
+// Una sola voz a la vez: con Livi abierta lo dice ella; si ella misma hizo la acción, ya lo cuenta.
+let liviActing = false;
 function speak(text) {
+  if (handieConversation) {
+    if (!liviActing) { try { handieConversation.sendContextualUpdate(text, { speak: true }); } catch (_) {} }
+    return;
+  }
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -1433,7 +1437,9 @@ async function finishStreetTrip() {
   }
 }
 
+let lastStreetTotal = null;
 function closeStreetTrip(result, offline = false) {
+  lastStreetTotal = result;
   const tripId = String(result.id);
   clearInterval(streetDemoTimer);
   writeStreet(STREET_TRIP_KEY, null);
@@ -1515,7 +1521,7 @@ function streetDemoResult(trip) {
 
 /** Solo en DEMO: reinicia el viaje mock para poder recorrer el flujo de nuevo */
 /* ══════════════════════════════════════════════════════════════
-   BACKEND CALLS — Hermes conecta estas funciones al API real
+   LLAMADAS A LIVRE CLOUD
    En DEMO todas retornan inmediatamente sin tocar la red.
 ══════════════════════════════════════════════════════════════ */
 
@@ -3301,14 +3307,21 @@ function commsTripId() {
   if (selected && ['assigned', 'arriving', 'in_progress'].includes(String(selected.status))) return String(selected.id);
   return '';
 }
+function commsMessageTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const zone = { timeZone: 'America/Argentina/Buenos_Aires' };
+  const time = date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, ...zone });
+  const day = date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', ...zone });
+  return day === new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', ...zone }) ? time : `${day} ${time}`;
+}
 function renderCommsMessages(targetId, items) {
   const target = $(targetId);
   if (!target) return;
   target.innerHTML = (items || []).map(item => {
     const mine = item.sender_role === 'driver';
-    const safeMedia = typeof item.media_data === 'string' && /^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(item.media_data) ? item.media_data : '';
-    const audio = safeMedia ? `<audio controls preload="metadata" src="${safeMedia}"></audio>` : esc(item.body);
-    return `<div class="comms-message${mine ? ' mine' : ''}"><small>${mine ? 'Vos' : item.sender_role === 'base' ? 'Base' : 'Pasajero'}</small>${audio}</div>`;
+    const author = mine ? (item.via_livi ? 'Vos, por Livi' : 'Vos') : item.sender_role === 'central' ? 'Central' : 'Pasajero';
+    return `<div class="comms-message${mine ? ' mine' : ''}"><small>${author} · ${commsMessageTime(item.created_at)}</small>${esc(item.body)}</div>`;
   }).join('') || '<p class="comms-notice">Todavía no hay mensajes.</p>';
   target.scrollTop = target.scrollHeight;
 }
@@ -3434,10 +3447,13 @@ function acknowledgePassengerMessages(tripId, ids) {
 function updatePassengerMessageBadge() {
   const button = $('passengerChatButton');
   if (!button) return;
+  const unread = passengerUnreadMessageCount + centralChat.unread;
+  centralChat.paintTabs();
   let badge = button.querySelector('.message-unread-badge');
-  if (!passengerUnreadMessageCount) {
+  if (!unread) {
     badge?.remove();
     button.classList.remove('has-unread');
+    button.setAttribute('aria-label', 'Mensajes');
     return;
   }
   if (!badge) {
@@ -3445,9 +3461,9 @@ function updatePassengerMessageBadge() {
     badge.className = 'message-unread-badge';
     button.appendChild(badge);
   }
-  badge.textContent = passengerUnreadMessageCount > 99 ? '99+' : String(passengerUnreadMessageCount);
+  badge.textContent = unread > 99 ? '99+' : String(unread);
   button.classList.add('has-unread');
-  button.setAttribute('aria-label', `${passengerUnreadMessageCount} mensaje${passengerUnreadMessageCount === 1 ? '' : 's'} nuevo${passengerUnreadMessageCount === 1 ? '' : 's'}`);
+  button.setAttribute('aria-label', `${unread} mensaje${unread === 1 ? '' : 's'} nuevo${unread === 1 ? '' : 's'}`);
 }
 
 async function loadPassengerMessages() {
@@ -3485,7 +3501,7 @@ async function loadPassengerMessages() {
   passengerItems.forEach(item => seenPassengerMessageIds.add(String(item.id)));
   passengerMessageCount = passengerItems.length;
   // Con el chat abierto a la vista, lo que llega ya está leído.
-  if (!$('passengerChatModal')?.classList.contains('hidden')) acknowledgePassengerMessages(tripId, passengerItems.map(item => String(item.id)));
+  if (centralChat.isOpen('passenger')) acknowledgePassengerMessages(tripId, passengerItems.map(item => String(item.id)));
   passengerUnreadMessageCount = passengerItems.filter(item => !acknowledgedPassengerMessageIds.has(String(item.id))).length;
   updatePassengerMessageBadge();
   passengerMessageInitialized = true;
@@ -3505,6 +3521,7 @@ async function loadPassengerMessages() {
 }
 async function sendPassengerMessage(event) {
   event.preventDefault();
+  if (centralChat.tab === 'central') { await centralChat.sendFromForm(); return; }
   const tripId = commsTripId();
   const input = $('passengerMessageInput');
   const body = input.value.trim();
@@ -3537,7 +3554,7 @@ function togglePassengerDictation() {
     $('passengerChatNotice').textContent = 'Este navegador no permite dictar por voz. Escribí el mensaje.';
     return;
   }
-  if (!hasActiveChatTrip()) return;
+  if (centralChat.tab !== 'central' && !hasActiveChatTrip()) return;
   const recognition = new Recognition();
   recognition.lang = 'es-AR';
   recognition.interimResults = false;
@@ -3615,7 +3632,7 @@ function handieTripInfo(trip) {
       can_message_passenger: false,
     };
   }
-  const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'yendo a buscar al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
+  const statusText = { assigned: 'aceptado, yendo a buscar al pasajero', arriving: 'ya avisó que llegó, esperando al pasajero', waiting: 'esperando al pasajero en el origen', in_progress: 'en viaje con el pasajero' }[String(trip.status)] || trip.status;
   const stops = (tripStopsCache[trip.id] || []).map(st => st.address).filter(Boolean);
   return {
     has_trip: true, trip_id: trip.id, status: trip.status, status_text: statusText,
@@ -3754,11 +3771,13 @@ async function startHandieConversation() {
         }
       },
       clientTools: {
+        ...liviDriverTools,
         get_current_trip: async () => {
           const trip = handieOpenTrip();
           if (trip) return handieTripInfo(trip);
           const notifications = await fetch(`${API}/mobility/driver/handie/${encodeURIComponent(sessionId)}/notifications`, { headers: h() }).then(r => r.ok ? r.json() : ({ notifications: [] }));
-          return { has_trip: false, last_trip_status: lastCancelledTrip ? 'cancelled' : null, last_cancelled_trip: lastCancelledTrip, notifications: notifications.notifications || [], message: 'Consultá las notificaciones para informar el historial reciente.' };
+          const offered = selected && ['searching', 'scheduled'].includes(String(selected.status)) ? { ...handieTripInfo(selected), has_trip: false, status_text: 'ofrecido, sin aceptar', can_message_passenger: false } : null;
+          return { has_trip: false, offered_trip: offered, last_trip_status: lastCancelledTrip ? 'cancelled' : null, last_cancelled_trip: lastCancelledTrip, notifications: notifications.notifications || [], message: 'Consultá las notificaciones para informar el historial reciente.' };
         },
         send_passenger_message: async ({ message }) => {
           const body = String(message || '').trim();
@@ -3886,22 +3905,13 @@ async function startHandieConversation() {
   } finally { handieStarting = false; }
 }
 function initComms() {
-  $('passengerChatButton').onclick = async () => {
-    if (!commsTripId()) return;
-    const items = [...seenPassengerMessageIds];
-    acknowledgePassengerMessages(commsTripId(), items);
-    passengerUnreadMessageCount = 0;
-    updatePassengerMessageBadge();
-    $('passengerChatModal').classList.remove('hidden');
-    $('passengerChatButton').setAttribute('aria-label', 'Chat con pasajero');
-    await loadPassengerMessages();
-  };
+  $('passengerChatButton').onclick = () => centralChat.open();
   $('passengerChatClose').onclick = () => closeCommsModal('passengerChatModal');
   $('passengerMessageForm').onsubmit = sendPassengerMessage;
   initPassengerVoiceControls();
   $('handieButton').onclick = () => { if (handieConversation) void endHandieConversation(); else void startHandieConversation(); };
   setHandieState(false, 'Livi inactiva');
-  setInterval(() => { if (commsTripId()) void loadPassengerMessages(); }, 5000);
+  setInterval(() => { if (commsTripId()) void loadPassengerMessages(); void centralChat.load(); }, 5000);
 }
 
 /* ── Bootstrap ──────────────────────────────────────────────── */
